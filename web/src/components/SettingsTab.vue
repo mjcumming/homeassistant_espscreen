@@ -8,6 +8,7 @@ import { computed } from "vue";
 import { t } from "../i18n";
 import FeedbackPanel from "./FeedbackPanel.vue";
 import GridSettings from "./GridSettings.vue";
+import MusicSettings from "./MusicSettings.vue";
 import ScreensaverCard from "./ScreensaverCard.vue";
 import SaverGlass from "./SaverGlass.vue";
 import SettingRows from "./SettingRows.vue";
@@ -18,6 +19,7 @@ import PluginSettings from "./PluginSettings.vue";
 import { text } from "../model/plugins";
 import { glyph } from "../model/topbar";
 import { SETTING_GROUPS, settingLabel, type SettingRow } from "../model/settings";
+import { hasPlayers, musicLine } from "../model/music";
 import { PART_LOOK, SCREEN_PART_ROWS, type ScreenSettingsPart } from "../model/settings-parts";
 import type { PartRow } from "../model/parts";
 import { useSettingsStore } from "../stores/settings";
@@ -126,6 +128,7 @@ const parts = computed<Part[]>(() => [
   ...(blocks("standby").length ? [{ id: "standby" as const, summary: standbyLine.value }] : []),
   ...(saverHere.value ? [{ id: "screensaver" as const, summary: saverLine.value }] : []),
   ...(blocks("navigation").length ? [{ id: "navigation" as const, summary: navigationLine.value }] : []),
+  ...(hasPlayers(doc.document) ? [{ id: "music" as const, summary: musicLine(doc.document) }] : []),
   ...(real.value && boardLine.value ? [{ id: "board" as const, summary: boardLine.value }] : []),
   ...(helpLine.value ? [{ id: "help" as const, summary: helpLine.value }] : []),
 ]);
@@ -200,6 +203,9 @@ const flipDark = () => settings.setSetting("dark_mode", !values.value.dark_mode,
         </section>
       </template>
 
+      <!-- What the screen's music screen shows: a part of the draft, sent with the next save, as the grid is. -->
+      <MusicSettings v-else-if="part.id === 'music'" />
+
       <template v-else-if="part.id === 'board'">
         <!-- The board's extras (docs/SETTINGS.md, "A board's own settings"): what only this board has, the same switches as
              on the screen's own settings page under Extras and in Home Assistant. -->
@@ -263,5 +269,5 @@ const flipDark = () => settings.setSetting("dark_mode", !values.value.dark_mode,
 .saver-link { margin: -4px 0 4px; }
 .saver-now { display: grid; place-items: center; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
 /* An offline screen's rows wait for it; the grid is the draft's and is sent with the next save, so it stays as it is. */
-.set-column.dim > :not(.grid-card):not(.set-head) { opacity: 0.6; }
+.set-column.dim > :not(.grid-card):not(.music-card):not(.set-head) { opacity: 0.6; }
 </style>

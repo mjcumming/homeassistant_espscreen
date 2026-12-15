@@ -1,0 +1,76 @@
+# The music screen
+
+A screen of its own for a Music Assistant library: the lists at the left, a wall of covers that a finger scrolls, the room at the top and what plays there at the foot. A button tile opens it ("Open the music" as what its tap does).
+
+A player's library card shows Home Assistant's media tree a page at a time and 48 items of a folder, by name. A house with 130 playlists never sees most of them there. The music screen shows the whole list, the last played first.
+
+## What a finger does
+
+- A tap on a playlist, an album or a radio station plays it in the room at the top. The cover gets a ring and the foot says "Starting" until music plays, or "Did not start".
+- A tap on an artist opens its albums. Holding an album or a playlist opens what is in it. Back goes to the list where it stood.
+- The room at the top opens the list of rooms.
+- A tap on the list that is open goes back to its top.
+
+## Settings
+
+The screen's Settings tab, Music screen. They're part of the layout (`layout.music`), so they go with the next save, with undo and with an exported layout. The part shows once a media player is on one of the screen's pages.
+
+| Setting | In the layout | Without it |
+|---|---|---|
+| Lists and their order; the screen opens on the first | `lists` | playlists, artists, albums, radio |
+| Rooms, and one that stands for all of them | `rooms`: `entity`, `name`, `everywhere` | every Music Assistant player on the layout |
+| Play with a script | `script` | the player plays the item |
+
+The script gets `uri`, `media_type`, `title`, `player` and `everywhere`. The screen waits for it up to 45 seconds; a script that ends with an error, or a player that isn't playing by then, is a start that failed. A house with one Spotify stream for every room needs this: something has to stop the other rooms first.
+
+## How it works
+
+The screen asks with the events the library already has, so there is no new permission.
+
+| From | Message | What it says |
+|---|---|---|
+| Screen | `esphome.screen_browse` with `list: open` | The music opened. |
+| App | `op: music` with `u` | The first list, the rooms, the lists and the words, from the layout. |
+| Screen | `esphome.screen_browse` with `list` and `offset` | The next part of a list. |
+| App | `op: music` with `k` and `n` | Items as `[number, title, flags, icon]`, and where the next part starts (0 at the end). |
+| Screen | `esphome.screen_play` with `item` and `room` | A tap. The next tap counts instead of the one before. |
+| App | `op: music` with `w` and `ok` | What came of it. |
+
+The lists come from `music_assistant.get_library`, 40 items at a time. Covers go the way every picture goes (PICTURES.md), two rows as one picture.
+
+### The wall
+
+LVGL draws every cover and name again for each step of a finger. On an 800 x 480 panel that's about 15 steps a second. So the rows near the window are drawn once, into a ring of rows in PSRAM (1.4 MB there), and moving only copies a window of that ring:
+
+- At rest, and wherever something lies over the wall, LVGL shows the ring like any picture.
+- Under a finger, on an ESP32-P4 with an RGB panel, the PPA copies the window straight into the panel's frame buffer (`window_glass.h`). Nothing else writes there but LVGL's refresh, on the same loop.
+- On every other board LVGL draws the ring while it moves, too.
+
+### Measured
+
+CrowPanel Advanced 5 (ESP32-P4, RGB, 800 x 480), 2026-12-15:
+
+| How | Steps a second |
+|---|---|
+| Every cover and name its own LVGL object | 15 |
+| One ready picture, moved by LVGL | 13 to 18 |
+| One ready picture, copied to the panel | 58 to 60 |
+| This screen, 130 items, a flick over half the list | 55, no row drawn late |
+
+The screen logs one such line after each movement.
+
+## What it doesn't do
+
+- Search.
+- Music from anything but Music Assistant.
+- Direct copies on a MIPI-DSI panel or on a glass turned from how it's mounted: those go through LVGL.
+
+## Where it is
+
+| Part | File |
+|---|---|
+| The list, the wall and the finger, without LVGL | `components/smart_display/music_screen.h`, `tests/test_music_screen.cpp` |
+| The screen | `components/smart_display/music_screen.cpp` |
+| The copy past LVGL | `components/smart_display/window_glass.h`, `glass_rgb_p4.cpp` |
+| The app's side | `screen_manager/app/music_screen.py`, `server.py` (`answer_music`, `answer_music_play`), `tests/test_music_screen.py` |
+| The settings | `web/src/components/MusicSettings.vue`, `web/src/model/music.ts` |

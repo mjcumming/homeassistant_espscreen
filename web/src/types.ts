@@ -5,7 +5,7 @@ export type BuiltinName = "clock" | "nightstand" | "settings" | "map" | "energy"
 export const BUILTIN_CARDS: string[] = ["screen.clock", "screen.nightstand", "screen.settings", "screen.map", "screen.energy", "screen.text", "screen.call", "screen.energy_today", "screen.solar_today", "screen.button"];
 // A press of a button: a Home Assistant action (on an entity, with data), then the screen's own or a page (its id in the
 // page document; the add-on keeps its number in a flat layout). At least one part.
-export type ButtonLocal = "back" | "home" | "standby" | "settings";
+export type ButtonLocal = "back" | "home" | "standby" | "settings" | "music";
 export type ButtonPress = { action?: string; target?: string; data?: Record<string, unknown>; local?: ButtonLocal; page?: string };
 // `color`: one of Home Assistant's theme colours by name (meter.COLORS), none for the screen's neutral key; `bold`: the
 // colour itself as its face, else a pastel of it.
@@ -191,7 +191,12 @@ export type Section = {
 // field a section has. Made from Section, so a field added there is here too (model/pages.ts blockOfSection and
 // sectionOfBlock are the one way from one to the other).
 export type SectionBlock = Omit<Section, "placement"> & Section["placement"] & { page: number };
-export type PageLayout = { title: string; homePageId: string; pages: Page[] };
+// What a screen's music screen shows and how a tap there plays (the add-on's music_screen.validate). Without it: every
+// Music Assistant player on the layout is a room, with the usual lists, and a tap simply plays.
+export type MusicList = "playlist" | "artist" | "album" | "radio" | "track" | "podcast" | "audiobook";
+export type MusicRoom = { entity: string; name?: string; everywhere?: true };
+export type MusicSettings = { rooms?: MusicRoom[]; lists?: MusicList[]; script?: string };
+export type PageLayout = { title: string; homePageId: string; pages: Page[]; music?: MusicSettings };
 export type PageWorkspace = { revision: string; positions: Record<string, { x: number; y: number }> };
 export type PageDocument = {
   format: "pages-v2"; sourceGrid: PageGrid; revision: string; layout: PageLayout;

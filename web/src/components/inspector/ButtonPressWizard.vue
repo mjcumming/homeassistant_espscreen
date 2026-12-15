@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // What one press of a button does (docs/BUTTON.md), set one question at a time so the many actions of Home Assistant
 // never stand in the way: what kind of thing (a device, a scene, a script, an automation, a button entity, or the
-// screen's own: a page, back, page 1, the settings, standby), then which one (the house's entities by room, searchable,
+// screen's own: a page, back, page 1, the music, the settings, standby), then which one (the house's entities by room, searchable,
 // or a page), then for a device what to do with it (the actions Home Assistant offers for that entity, under its own
 // names: the usual ones first, a value only when asked for), and last, after an action, where the screen goes. Closed,
 // it says in two lines what the press does. What it stores is what button.validate (the add-on) keeps.
@@ -23,11 +23,11 @@ const entities = useEntitiesStore();
 const inv = useInventoryStore();
 
 // ---- The kinds, as a person thinks of them ----
-type Kind = "device" | "scene" | "script" | "automation" | "press" | "page" | "back" | "home" | "settings" | "standby" | "custom" | "none";
+type Kind = "device" | "scene" | "script" | "automation" | "press" | "page" | "back" | "home" | "settings" | "standby" | "music" | "custom" | "none";
 const HOUSE: Kind[] = ["device", "scene", "script", "automation", "press"];
-const SCREEN: Kind[] = ["page", "back", "home", "settings", "standby"];
+const SCREEN: Kind[] = ["page", "back", "home", "music", "settings", "standby"];
 const ICONS: Record<Kind, IconName> = { device: "tune-variant", scene: "auto-fix", script: "play", automation: "flash", press: "gesture-tap",
-  page: "view-column-outline", back: "arrow-left", home: "home-outline", settings: "cog-outline", standby: "weather-night", custom: "hammer-wrench", none: "close" };
+  page: "view-column-outline", back: "arrow-left", home: "home-outline", settings: "cog-outline", standby: "weather-night", music: "playlist-music", custom: "hammer-wrench", none: "close" };
 // The entities each kind offers. A device is anything with actions of its own that a key would sensibly run.
 const DOMAINS: Partial<Record<Kind, string[]>> = {
   device: ["light", "switch", "fan", "cover", "media_player", "climate", "lock", "vacuum", "lawn_mower", "valve", "siren", "humidifier", "water_heater",
@@ -91,7 +91,7 @@ function go(next: Step) {
 function pickKind(next: Kind) {
   kind.value = next; search.value = "";
   if (next === "none") { emit("update:modelValue", undefined); return close(); }
-  if (next === "back" || next === "home" || next === "settings" || next === "standby") { emit("update:modelValue", { local: next }); return close(); }
+  if (next === "back" || next === "home" || next === "settings" || next === "standby" || next === "music") { emit("update:modelValue", { local: next }); return close(); }
   if (next === "page") return go("page");
   if (next === "custom") {
     const was = props.modelValue;

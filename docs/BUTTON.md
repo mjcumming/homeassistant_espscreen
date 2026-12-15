@@ -12,7 +12,7 @@ A button has a tap and, if you like, a hold. Each press does up to three things,
 1. **A Home Assistant action**: activate a scene, run a script or an automation, toggle, turn on or turn off an entity,
    press a button entity, or any action with its own data (`light.turn_on` with a brightness, `notify.mobile_app_phone`
    with a message).
-2. **Something of the screen's own**: go back, go to page 1, go to standby, open the settings.
+2. **Something of the screen's own**: go back, go to page 1, go to standby, open the music screen (MUSIC_SCREEN.md), open the settings.
 3. **A page** to go to.
 
 A press may be one of these alone, or an action followed by a page: Movie runs the scene and shows the media page.
@@ -102,7 +102,7 @@ In the page document a page is the page's id, in a flat layout its number from 1
 `button.pages_to_ids`). The name and the second line are the tile's own name and `sub` (`text:...`), its icon its `icon`.
 
 A screen whose hello says `button` gets `bt` and `bh` (the tap and the hold in words: `e` tells the app, `p3` goes to
-page 3, `back`, `home`, `standby`, `settings`, joined by `+`), `ask`, `kc` (the colour as a number; none for the
+page 3, `back`, `home`, `standby`, `music`, `settings`, joined by `+`), `ask`, `kc` (the colour as a number; none for the
 neutral key, so black is `0`), `bold`, `al`, `ts` (the size, `s` to `xl`; firmware before 0.75.0 reads past it and
 chooses), `is` (`l` for a large icon; older firmware reads past it), `bi` (the photo's id: the screen asks for its tile's picture) and `bk`.
 A screen without it gets a button that only goes to a page as the Go to page tile it understands, and any other button as

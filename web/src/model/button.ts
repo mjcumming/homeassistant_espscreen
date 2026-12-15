@@ -33,7 +33,7 @@ export function pressOf(kind: PressKind, was: ButtonPress | undefined, firstPage
   const then = was?.page && was.action ? { page: was.page } : {};
   if (kind === "none") return null;
   if (kind === "page") return { page: was?.page ?? firstPage };
-  if (["back", "home", "standby", "settings"].includes(kind)) return { local: kind as ButtonLocal };
+  if (["back", "home", "standby", "settings", "music"].includes(kind)) return { local: kind as ButtonLocal };
   if (kind === "custom") return was?.action ? { ...was, local: undefined } as ButtonPress : null;
   const entity = was?.target && ENTITY_KINDS[kind]!.domains.includes(was.target.split(".")[0]) ? was.target : undefined;
   return entity ? { action: ENTITY_KINDS[kind]!.action(entity), target: entity, ...then } : null;

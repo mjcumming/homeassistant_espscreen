@@ -8,7 +8,7 @@ export const APP_SETTINGS_PARTS = ["updates", "builds", "language", "plugins", "
 export type AppSettingsPart = (typeof APP_SETTINGS_PARTS)[number];
 
 /** The parts of a screen's Settings tab (`?settings=<part>`), in the order the list shows them. */
-export const SCREEN_SETTINGS_PARTS = ["display", "standby", "screensaver", "navigation", "board", "help"] as const;
+export const SCREEN_SETTINGS_PARTS = ["display", "standby", "screensaver", "navigation", "music", "board", "help"] as const;
 export type ScreenSettingsPart = (typeof SCREEN_SETTINGS_PARTS)[number];
 
 /** The rows of the screen's own settings (model/settings.ts SETTING_GROUPS) each part of the tab shows, by key and in
@@ -48,7 +48,8 @@ export const PART_LOOK: Record<AppSettingsPart | ScreenSettingsPart | EventPart,
   "home-assistant": { icon: "home-assistant", tone: "blue", card: 1 },
   display: { icon: "white-balance-sunny", tone: "orange", card: 0 }, standby: { icon: "weather-night", tone: "indigo", card: 0 },
   screensaver: { icon: "image-multiple-outline", tone: "violet", card: 0 },
-  navigation: { icon: "gesture-swipe", tone: "green", card: 0 }, board: { icon: "chip", tone: "rose", card: 1 },
+  navigation: { icon: "gesture-swipe", tone: "green", card: 0 },
+  music: { icon: "playlist-music", tone: "teal", card: 0 }, board: { icon: "chip", tone: "rose", card: 1 },
   help: { icon: "lifebuoy", tone: "cyan", card: 2 },
   alerts: { icon: "bell-ring-outline", tone: "yellow", card: 0 }, doorbell: { icon: "doorbell", tone: "orange", card: 0 },
   alarm: { icon: "shield-home-outline", tone: "rose", card: 1 }, calls: { icon: "phone-ring-outline", tone: "green", card: 1 },

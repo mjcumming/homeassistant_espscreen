@@ -180,4 +180,5 @@ bool picture_want(picture_loader::Want &want);
 bool art_answer(const std::string &entity, const std::string &url, uint32_t number);
 void restyle();
 std::string describe();  // what is on the glass, for the render harness
+void flick();  // the wall thrown to its other end, as a finger would: to measure it without one
 }  // namespace music_screen

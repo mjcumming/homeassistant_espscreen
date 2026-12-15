@@ -2983,6 +2983,7 @@
           "back": "Go back",
           "home": "Go to page 1",
           "standby": "Standby",
+          "music": "Open the music",
           "settings": "Open the settings",
           "scene": "Activate a scene",
           "script": "Run a script",
@@ -3390,6 +3391,9 @@
         "navigation": {
           "title": "Navigation",
           "home_after": "Back to Home after {time}"
+        },
+        "music": {
+          "title": "Music screen"
         },
         "board": {
           "title": "This board"
@@ -4297,6 +4301,18 @@
       "actions_allowed": "{name} may now control your devices.",
       "home_control_hint": "Puts the Home button at the left of this page's top bar. It leads to the home page.",
       "place_on_new_page": "On a new page"
+    },
+    "music": {
+      "lists": "Lists",
+      "hint": "What stands at the left of the music screen. A button opens it: choose “Open the music” as what its tap does.",
+      "opens_on": "Opens on",
+      "rooms": "Rooms",
+      "rooms_hint": "The Music Assistant players on this screen’s pages that music can be sent to.",
+      "everywhere": "Everywhere",
+      "everywhere_hint": "One more choice that plays in all of these rooms together.",
+      "script": "Play with a script",
+      "script_hint": "For a home with rules of its own, such as one stream for every room. The script gets uri, media_type, title, player and everywhere.",
+      "script_none": "None: just play"
     },
     "feedback": {
       "question": "Does your screen work as you expect?",

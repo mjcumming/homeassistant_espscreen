@@ -18,6 +18,7 @@ int main() {
     assert(parse("standby", 8).local == button_press::STANDBY);
     assert(parse("back", 8).local == button_press::BACK);
     assert(parse("settings", 8).local == button_press::SETTINGS);
+    assert(parse("music", 8).local == button_press::MUSIC && parse("e+music", 8).event);
   }
   {  // A newer app's part and an empty press do nothing.
     auto p = parse("e+wiggle", 8);

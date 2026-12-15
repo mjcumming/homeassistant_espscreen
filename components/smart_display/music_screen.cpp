@@ -923,6 +923,11 @@ void restyle() {
   hang(pos);
   draw_head();
 }
+void flick() {
+  if (!root || shown < 0) return;
+  hurry(true);
+  slide.speed = slide.pos * 2 < slide.end ? 4.0f : -4.0f;
+}
 std::string describe() {
   lv_obj_update_layout(lv_screen_active());
   auto centre = [](lv_obj_t *o) {
@@ -952,6 +957,7 @@ void said(uint32_t, bool) {}
 bool picture_want(picture_loader::Want &) { return false; }
 bool art_answer(const std::string &, const std::string &, uint32_t) { return false; }
 void restyle() {}
+void flick() {}
 std::string describe() { return "music=0"; }
 }  // namespace music_screen
 #endif
