@@ -9,11 +9,12 @@
 //
 // The wall is one ready-drawn picture. LVGL drawing 48 covers and names anew for every step of a finger reaches 15 steps
 // a second on an 800 x 480 panel; a window of a picture that stands ready, copied onto the glass by the PPA, reaches 60
-// (docs/MUSIC_SCREEN.md, "Measured"). So the rows near the window are drawn once into a ring of rows in PSRAM. At rest LVGL shows that ring like any
-// picture; under a finger its window goes straight to the panel where the board has a way (window_glass.h), and through
-// LVGL where it has none, or while something lies over the wall.
+// (docs/MUSIC_SCREEN.md, "Measured"). So the rows near the window are drawn once into a ring of rows in PSRAM. At rest
+// LVGL shows that ring like any picture; under a finger its window goes straight to the panel where the board has a way
+// (window_glass.h), and through LVGL where it has none, or while something lies over the wall.
 //
-// This header is the part a PC can test (tests/test_music_screen.cpp); music_screen.cpp draws it.
+// This header is the part a PC can test (tests/test_music_screen.cpp; the app's side is in tests/test_music_screen.py);
+// music_screen.cpp draws it.
 #include <algorithm>
 #include <cmath>
 #include <cstdint>

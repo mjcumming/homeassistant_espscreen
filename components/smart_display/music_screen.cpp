@@ -3,6 +3,7 @@
 #define SD_GLOBALS_ELSEWHERE  // the globals of the headers are main.cpp's (sd_global.h)
 #include "esphome/core/log.h"
 #include "runtime_tiles.h"
+#include "draw_text.h"
 #include "media_parts.h"
 #include "music_screen.h"
 #include "window_glass.h"
@@ -135,9 +136,8 @@ static void draw_name(lv_layer_t *layer, int slot, int column, const Item &item,
   label.font = font;
   label.color = theme::color(on ? theme::ACCENT : theme::INK);
   label.text = text.c_str();
-  label.text_local = 1;
   const lv_area_t under = area_of({at.x, at.bottom() + RING + 1, at.w, line});
-  lv_draw_label(layer, &label, &under);
+  draw_text::label(layer, label, under);
 }
 // A place whose cover has not come, or that has none: a card with the item's icon.
 static void draw_empty(lv_layer_t *layer, const Rect &at, const Item &item) {
@@ -156,11 +156,10 @@ static void draw_empty(lv_layer_t *layer, const Rect &at, const Item &item) {
   label.font = font;
   label.color = theme::color(theme::SUBTLE);
   label.text = mark.c_str();
-  label.text_local = 1;
   label.align = LV_TEXT_ALIGN_CENTER;
   const int line = lv_font_get_line_height(font);
   const lv_area_t middle = area_of({at.x, at.y + (at.h - line) / 2, at.w, line});
-  lv_draw_label(layer, &label, &middle);
+  draw_text::label(layer, label, middle);
 }
 static void draw_row(int row) {
   const int s = wall.slot(row);

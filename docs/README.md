@@ -93,6 +93,7 @@
 - [THEME.md](THEME.md): colours and Dark mode, from one table.
 - [SETTINGS.md](SETTINGS.md): the screen settings, and adding one; a board's own settings (Extras), and adding one.
 - [BUTTON.md](BUTTON.md): the button tile, what a tap and a hold do, its colours and how it reaches the screen.
+- [MUSIC_SCREEN.md](MUSIC_SCREEN.md): the music screen, a Music Assistant library as a wall of covers that scrolls, its settings and what the scrolling costs.
 - [PAGES.md](PAGES.md): the page model, tile sizes, navigation, storage and the message rules.
 - [AUTO_LAYOUT.md](AUTO_LAYOUT.md): the first layout the editor makes from a home's areas and devices, how it groups,
   sizes and labels tiles per screen, and the places a change of it touches.

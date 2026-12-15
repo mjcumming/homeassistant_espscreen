@@ -21,6 +21,7 @@ HANDED_IN = {
 # Draw callbacks that need no scope, and why.
 NEEDS_NONE = {
     ('weather_chart.h', 'draw_event'): 'the weather chart stands only on the open card (render_weather_detail)',
+    ('music_screen.cpp', 'window_draw'): 'the music screen shows its ready-drawn rows (a page of its own), never a grid tile',
     ('calendar_view.cpp', 'draw_cb'): "the calendar's full view (open card), never a grid tile",
     ('module_todo.cpp', 'draw_cb'): "the to-do list's full view (open card), never a grid tile",
     ('module_energy_history.cpp', 'draw'): "the energy history's bars, on its full screen (open card), never a grid tile",
