@@ -2839,6 +2839,8 @@ class Manager:
         if cached and time.monotonic() - cached[0] < media_library.FOLDER_SECONDS:
             return cached[1]
         folder = await media_library.browse(self.ha.call_answer, entity, item)
+        if self.platform_lookup(entity) == music_screen.PLATFORM:
+            folder = music_screen.tidy(folder)
         self.folders[key] = (time.monotonic(), folder)
         while len(self.folders) > 32:
             self.folders.popitem(last=False)

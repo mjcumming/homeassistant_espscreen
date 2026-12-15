@@ -99,6 +99,17 @@ class TheLists(unittest.IsolatedAsyncioTestCase):
             subprocess.run(['g++', '-std=c++20', '-Wall', '-Wextra', '-o', built, ROOT / 'tests/test_music_screen.cpp'], check=True)
             subprocess.run([built], check=True, stdout=subprocess.DEVNULL)
 
+    def test_an_opened_folder_drops_the_artist_it_is_about(self):
+        def titles(folder, *names, uri='spotify--FCkrWnnS://track/63T7DJ1'):
+            made = music_screen.tidy({'title': folder, 'items': [{'title': name, 'id': uri, 'type': 'music'} for name in names]})
+            return [item['title'] for item in made['items']], {item['type'] for item in made['items']}
+        self.assertEqual(titles('Aftermath', 'The Rolling Stones - Paint It, Black', 'The Rolling Stones - Think'), (['Paint It, Black', 'Think'], {'track'}))
+        self.assertEqual(titles('Hits', 'Queen - One', 'Abba - Two')[0], ['Queen - One', 'Abba - Two'])
+        self.assertEqual(titles('U2', 'U2 - War', uri='library://album/7'), (['War'], {'album'}))
+        self.assertEqual(titles('Live', 'Queen - One')[0], ['Queen - One'])
+        self.assertEqual(titles('', 'A', 'A', uri='frigate:clip')[1], {'music'})
+        self.assertEqual(titles('X', 'Same', 'Same')[0], ['Same', 'Same'])
+
     def test_what_an_item_can_do(self):
         of = lambda kind: music_screen.item_of({'media_type': kind, 'uri': f'library://{kind}/1', 'name': 'One', 'image': None})
         self.assertTrue(of('playlist')['play'] and of('playlist')['expand'])
@@ -166,6 +177,26 @@ class TheApp(unittest.IsolatedAsyncioTestCase):
                 {'entity': 'media_player.patio'}, {'entity': PLAYER, 'name': 'Everywhere', 'everywhere': True}]})
             (message,) = await self.ask(m, ha, list='open')
             self.assertEqual((message['l'], message['u']['r']), ('radio', [['media_player.patio', 'Patio'], [PLAYER, 'Everywhere']]))
+
+    async def test_an_opened_artist_names_its_albums_and_they_play(self):
+        # As Home Assistant answers for a Music Assistant artist (2026-12).
+        album = lambda n, name: {'title': f'The Rolling Stones - {name}', 'media_class': 'album', 'media_content_type': 'music', 'can_play': True,
+                                 'media_content_id': f'library://album/{n}', 'can_expand': True, 'thumbnail': f'https://i.scdn.co/image/{n}'}
+        with tempfile.TemporaryDirectory() as tmp:
+            m, ha, ma = self.manager(tmp)
+            ma.items = [{'media_type': 'artist', 'uri': 'library://artist/41', 'name': 'The Rolling Stones', 'image': None}]
+            (message,) = await self.ask(m, ha, list='artist')
+            async def browse(domain, service, data):
+                self.assertEqual((service, data['media_content_id']), ('browse_media', 'library://artist/41'))
+                return {PLAYER: {'title': 'The Rolling Stones', 'children': [album(140, 'Sticky Fingers'), album(1, 'The Rolling Stones'), {**album(2, ''), 'title': 'Live'}]}}
+            ha.call_answer = browse
+            ha.log.clear()
+            await m.answer_browse({'inbox': 'text.d1_tiles', 'entity': PLAYER, 'folder': str(message['k'][0][0]), 'page': '0'})
+            (opened,) = [e[2] for e in ha.log if e[0] == 'send']
+            self.assertEqual([row[1] for row in opened['k']], ['Sticky Fingers', 'The Rolling Stones', 'Live'])
+            calls, said = await self.play(m, ha, opened['k'][0][0])
+            self.assertEqual(calls[0][1]['media_content_type'], 'album')
+            self.assertEqual(said[0]['ok'], 1)
 
     async def play(self, m, ha, token, room='0'):
         ha.log.clear()

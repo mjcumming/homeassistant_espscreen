@@ -149,6 +149,25 @@ def item_of(raw):
             'icon': media_library.icon_of({'media_class': kind}), 'class': kind, 'holds': ''}
 
 
+KIND = re.compile(r'[^:/]+://([a-z]+)/')   # library://album/140, spotify--FCkrWnnS://track/63T7
+
+
+def tidy(folder):
+    """An opened artist or album of Music Assistant's media tree, as its own lists name things. The tree calls an album or
+    a song "The Rolling Stones - Sticky Fingers", which leaves room for the artist alone under every cover: an artist
+    that is the folder's own name, or that stands before every item, goes. Its type there is "music", which Music
+    Assistant's play action does not take; the address says what it is."""
+    fronts = {item['title'].partition(' - ')[0] for item in folder['items']}
+    front = f"{fronts.pop() if len(fronts) == 1 and len(folder['items']) > 1 else folder['title']} - "
+    items = []
+    for item in folder['items']:
+        found, title = KIND.match(item['id']), item['title']
+        if title.startswith(front) and title[len(front):].strip():
+            title = title[len(front):].strip()
+        items.append({**item, 'title': title, **({'type': found[1]} if found and found[1] in LISTS else {})})
+    return {**folder, 'items': items}
+
+
 async def read(call, entry, kind, order, offset):
     """(items, more) from `offset` on: at most PAGE items, and whether Music Assistant has others after them."""
     answer = await call(PLATFORM, 'get_library', {'config_entry_id': entry, 'media_type': kind, 'order_by': order,
