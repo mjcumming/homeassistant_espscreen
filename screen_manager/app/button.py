@@ -31,7 +31,7 @@ FEATURE = 'button'
 EVENT = 'esphome.screen_button'
 ENTITY = 'screen.button'
 PRESSES = ('tap', 'hold')
-LOCALS = ('back', 'home', 'standby', 'settings')
+LOCALS = ('back', 'home', 'standby', 'settings', 'music')
 ALIGNS = ('left', 'right')
 # How large a button's name is (button_view.cpp, layout): the tile name's step, the headline, the large value, the large
 # title. Without one the screen chooses: the tile name's, and the headline on a key two rows tall where the name fits.

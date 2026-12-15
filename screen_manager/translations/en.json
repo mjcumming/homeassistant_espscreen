@@ -1841,6 +1841,18 @@
       },
       "nothing_to_restructure": "There are no tiles of devices on this page to restructure yet. Add a few, then ask again."
     },
+    "music": {
+      "playlist": "Playlists",
+      "artist": "Artists",
+      "album": "Albums",
+      "radio": "Radio",
+      "track": "Songs",
+      "podcast": "Podcasts",
+      "audiobook": "Audiobooks",
+      "starting": "Starting",
+      "failed": "Did not start",
+      "nothing": "Nothing playing"
+    },
     "sounds": {
       "test": "Ringtone test"
     }

@@ -82,9 +82,27 @@ class TheLists(unittest.IsolatedAsyncioTestCase):
                     {'list': 'playlist', 'offset': 'x'}, {'list': 'playlist', 'offset': '999999'}):
             self.assertIsNone(music_screen.wanted(bad), bad)
 
+    def test_what_a_layout_may_say(self):
+        good = {'rooms': [{'entity': PLAYER, 'name': 'All', 'everywhere': True}], 'lists': ['album', 'playlist'], 'script': 'script.a'}
+        self.assertEqual(music_screen.validate(good), good)
+        self.assertEqual(music_screen.validate({}), {})
+        for bad in (None, [], {'x': 1}, {'rooms': [{'entity': 'light.a'}]}, {'rooms': [{}]}, {'rooms': [{'entity': PLAYER, 'everywhere': 'yes'}]},
+                    {'rooms': [{'entity': PLAYER}] * 9}, {'lists': []}, {'lists': ['album', 'album']}, {'lists': ['frigate']},
+                    {'script': 'shell_command.rm'}, {'script': 'script.a b'}):
+            with self.assertRaises(ValueError, msg=str(bad)):
+                music_screen.validate(bad)
+
+    def test_the_firmware_holds(self):
+        import subprocess
+        with tempfile.TemporaryDirectory() as tmp:
+            built = Path(tmp) / 'test'
+            subprocess.run(['g++', '-std=c++20', '-Wall', '-Wextra', '-o', built, ROOT / 'tests/test_music_screen.cpp'], check=True)
+            subprocess.run([built], check=True, stdout=subprocess.DEVNULL)
+
     def test_what_an_item_can_do(self):
         of = lambda kind: music_screen.item_of({'media_type': kind, 'uri': f'library://{kind}/1', 'name': 'One', 'image': None})
         self.assertTrue(of('playlist')['play'] and of('playlist')['expand'])
+        self.assertEqual((of('artist')['play'], of('artist')['expand']), (False, True))
         self.assertFalse(of('radio')['expand'])
         self.assertIsNone(of('playlist')['thumb'])
         self.assertIsNone(music_screen.item_of({'media_type': 'playlist', 'name': 'No address'}))
@@ -103,8 +121,14 @@ class TheApp(unittest.IsolatedAsyncioTestCase):
             return await ma(domain, service, data)
         ha.call_answer = answer
         m = library.Manager(library.with_screen_grid(ha), Path(tmp) / 'screens.json')
-        library.seed_layout(m, 'text.d1_tiles', library.validate_layout({'title': 'Music', 'tiles': [{'entity': PLAYER, 'name': 'Main Floor'}]}))
+        self.seed(m)
         return m, ha, ma
+
+    def seed(self, m, music=None):
+        inbox, tiles = 'text.d1_tiles', [{'entity': PLAYER, 'name': 'Main Floor'}]
+        record = library.seed_layout(m, inbox, library.validate_layout({'title': 'Music', 'tiles': tiles}))
+        if music is not None:
+            m.store.save(inbox, {**record['layout'], 'music': music}, record['revision'])
 
     async def ask(self, m, ha, **more):
         ha.log.clear()
@@ -125,6 +149,84 @@ class TheApp(unittest.IsolatedAsyncioTestCase):
             await m.answer_play({'inbox': 'text.d1_tiles', 'entity': PLAYER, 'item': str(message['k'][0][0])})
             played = [e[2] for e in ha.log if e[0] == 'call' and e[1] == 'play_media']
             self.assertEqual([p['media_content_id'] for p in played], ['library://playlist/0'])
+
+    async def test_opening_brings_the_lists_the_rooms_and_the_words(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            m, ha, ma = self.manager(tmp)
+            (message,) = await self.ask(m, ha, list='open')
+            self.assertEqual((message['l'], message['o'], message['e']), ('playlist', 0, PLAYER))
+            self.assertEqual(message['u']['r'], [[PLAYER, 'Main Floor']])
+            self.assertEqual([s[:2] for s in message['u']['s']], [['playlist', 'Playlists'], ['artist', 'Artists'], ['album', 'Albums'], ['radio', 'Radio']])
+            self.assertEqual(message['u']['w'], ['Starting', 'Did not start', 'Nothing playing'])
+            self.assertLess(len(json.dumps(message, ensure_ascii=False, separators=(',', ':')).encode()), 4000)
+            # What the screen's page says about its music counts.
+            ha.states['media_player.patio'] = {'state': 'idle', 'attributes': {'friendly_name': 'Patio'}}
+            ha.platform_of = lambda entity: 'music_assistant'
+            self.seed(m, music={'lists': ['radio'], 'script': 'script.play_it', 'rooms': [
+                {'entity': 'media_player.patio'}, {'entity': PLAYER, 'name': 'Everywhere', 'everywhere': True}]})
+            (message,) = await self.ask(m, ha, list='open')
+            self.assertEqual((message['l'], message['u']['r']), ('radio', [['media_player.patio', 'Patio'], [PLAYER, 'Everywhere']]))
+
+    async def play(self, m, ha, token, room='0'):
+        ha.log.clear()
+        await m.answer_play({'inbox': 'text.d1_tiles', 'entity': PLAYER, 'item': str(token), 'source': '', 'room': room})
+        await asyncio.gather(*m.music_plays.values(), return_exceptions=True)
+        return [e[1:] for e in ha.log if e[0] == 'call'], [e[2] for e in ha.log if e[0] == 'send' and 'w' in e[2]]
+
+    async def test_a_tap_plays_in_the_room_and_says_what_came_of_it(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            m, ha, ma = self.manager(tmp)
+            (message,) = await self.ask(m, ha, list='open')
+            token = message['k'][0][0]
+            calls, said = await self.play(m, ha, token)
+            self.assertEqual(calls, [('play_media', {'entity_id': PLAYER, 'media_content_type': 'playlist', 'media_content_id': 'library://playlist/0'})])
+            self.assertEqual([(s['w'], s['ok']) for s in said], [(token, 1)])
+            # A room this screen has not, an item it was never given: nothing plays.
+            for bad in ((token, '1'), (token, 'x'), (9999, '0')):
+                self.assertEqual(await self.play(m, ha, *bad), ([], []), bad)
+
+    async def test_a_screen_with_a_script_leaves_the_rules_to_it(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            m, ha, ma = self.manager(tmp)
+            self.seed(m, music={'script': 'script.play_it', 'rooms': [
+                {'entity': PLAYER}, {'entity': PLAYER, 'name': 'Everywhere', 'everywhere': True}]})
+            (message,) = await self.ask(m, ha, list='open')
+            asked = []
+            async def request(kind, wait=15, **data):
+                asked.append((kind, wait, data))
+                ha.states[PLAYER] = {**ha.states[PLAYER], 'state': 'playing'}
+            ha.request = request
+            calls, said = await self.play(m, ha, message['k'][1][0], room='1')
+            self.assertEqual((calls, said[0]['ok']), ([], 1))
+            (kind, wait, data), = asked
+            self.assertEqual((data['domain'], data['service'], data['service_data']['everywhere'], data['service_data']['uri']),
+                             ('script', 'play_it', True, 'library://playlist/1'))
+            self.assertGreater(wait, 30)
+            # The script ran out of time: the screen hears it.
+            async def slow(kind, wait=15, **data):
+                raise TimeoutError
+            ha.request = slow
+            with self.assertLogs('screen_manager', 'INFO'):
+                _, said = await self.play(m, ha, message['k'][1][0])
+            self.assertEqual(said[0]['ok'], 0)
+
+    async def test_the_next_tap_counts_instead_of_the_one_before(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            m, ha, ma = self.manager(tmp)
+            (message,) = await self.ask(m, ha, list='open')
+            first, second = message['k'][0][0], message['k'][1][0]
+            waiting = asyncio.Event()
+            async def call(domain, service, data):
+                if data['media_content_id'] == 'library://playlist/0':
+                    await waiting.wait()
+                ha.states[PLAYER] = {**ha.states[PLAYER], 'state': 'playing'}
+            ha.call_service = call
+            ha.log.clear()
+            for token in (first, second):
+                await m.answer_play({'inbox': 'text.d1_tiles', 'entity': PLAYER, 'item': str(token), 'room': '0'})
+                await asyncio.sleep(0.01)
+            await asyncio.gather(*m.music_plays.values())
+            self.assertEqual([e[2]['w'] for e in ha.log if e[0] == 'send' and 'w' in e[2]], [second])
 
     async def test_a_player_of_another_integration_says_so_instead_of_nothing(self):
         with tempfile.TemporaryDirectory() as tmp:

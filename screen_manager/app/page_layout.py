@@ -14,6 +14,7 @@ import secrets
 from i18n import t
 import tile_icons
 import button as button_tile
+import music_screen
 from core import (BUILTIN, NIGHTSTAND, builtin_name, entity_id, plugin_entity, plugin_tile, FIRMWARE_MAX_PAGES, FIRMWARE_MAX_TILES, HEADER_MAX_ITEMS, KEY_HOLDERS, STORE_MAX_BAR_ITEMS, STORE_MAX_PAGES,
                   STORE_MAX_SECTIONS, STORE_MAX_TILES, Grid, is_key, span_of,
                   span_offered, placed, header_items, page_target, tile_size, validate_header, validate_layout)
@@ -594,7 +595,10 @@ def validate_document(data, grid):
     validator would change an incompatible combination, refuse it instead of
     silently changing the canonical document's appearance or footprint.
     """
-    _object(data, {"title", "homePageId", "pages"}, {"title", "homePageId", "pages"})
+    # `music` (optional): what the screen's music screen shows and how it plays (music_screen.validate).
+    _object(data, {"title", "homePageId", "pages", "music"}, {"title", "homePageId", "pages"})
+    if "music" in data and music_screen.validate(data["music"]) != data["music"]:
+        raise LayoutError(t('addon.errors.pages.normalization'))
     pages = data["pages"]
     if not isinstance(pages, list) or not 1 <= len(pages) <= grid.pages:
         raise LayoutError(t('addon.errors.pages.pages_full'))
@@ -715,6 +719,7 @@ def legacy_projection(record, require_representable=True):
         "title": layout["title"], "pages": len(pages), "tiles": compile_tiles(layout, grid),
         "header": {"items": items}, **({"page_titles": titles} if titles else {}),
         **({"settings": deepcopy(record["settings"])} if "settings" in record else {}),
+        **({"music": deepcopy(layout["music"])} if "music" in layout else {}),
     }
 
 

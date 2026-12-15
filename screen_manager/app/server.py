@@ -1445,6 +1445,7 @@ class Manager:
         self.shelves, self.folders, self.browsable, self.browse_probes = {}, OrderedDict(), {}, {}
         self.unbrowsable = set()  # players whose integration has no library (GitHub #505)
         self.grounds, self.ground_reads, self.started = OrderedDict(), {}, {}
+        self.music_plays = {}   # inbox -> the task of the last tap on its music screen (answer_music_play)
         self.thumbnails = OrderedDict()
         # The covers a player at rest shows on its cover tile (rest_mosaic.py): its folder's covers (entity ->
         # (monotonic, [(thumbnail, title)])), the reads on their way, the players that showed them last and the turn.
@@ -2947,16 +2948,36 @@ class Manager:
         await self.send_auxiliary(inbox, media_library.message(entity, token, folder['title'], page, all_pages, len(items), failed),
                                   action, request)
 
+    def is_music_player(self, entity):
+        """Whether a player is one of Music Assistant's, and here."""
+        return self.platform_lookup(entity) == music_screen.PLATFORM and entity in self.ha.states
+
     async def answer_music(self, request):
-        """A part of one of the music screen's lists (music_screen.py), for a Music Assistant player on the layout."""
-        found, want = self.player_request(request), music_screen.wanted(request)
-        if not found or not want:
+        """A part of one of the music screen's lists (music_screen.py). Its first question (`list: open`) names any player
+        of the layout: the answer is the first list with the setup beside it, and names the player to ask about."""
+        found = self.player_request(request)
+        if not found:
             return
         inbox, screen, entity, action = found
+        opening = None
+        if request.get('list') == music_screen.OPEN:
+            layout = self.layout_of(inbox)
+
+            def name_of(player):
+                named = next((tile['name'] for tile in layout['tiles'] if tile['entity'] == player and tile.get('name')), None)
+                return named or (self.ha.states.get(player, {}).get('attributes') or {}).get('friendly_name') or player
+            opening = music_screen.setup(layout, self.is_music_player, name_of, screen_t)
+            if opening:
+                entity, request = opening['h'], {**request, 'list': opening['s'][0][0], 'offset': 0}
+            else:
+                request = {**request, 'list': music_screen.SHOWN[0], 'offset': 0}
+        want = music_screen.wanted(request)
+        if not want:
+            return
         entry = (self.registry_index().get(entity) or {}).get('config_entry_id')
         failed, items, more = False, [], False
         try:
-            if self.platform_lookup(entity) != music_screen.PLATFORM or not entry:
+            if not self.is_music_player(entity) or not entry:
                 raise ValueError('not a Music Assistant player')
             items, more = await music_screen.read(self.ha.call_answer, entry, *want)
         except (ClientError, ConnectionError, TimeoutError, OSError, ValueError) as error:
@@ -2965,11 +2986,48 @@ class Manager:
         state = self.ha.states.get(entity, {})
         started = self.started.get(entity) if media_library.holds_media(state) else None
         shelf = self.shelves.setdefault(inbox, media_library.Shelf())
-        await self.send_auxiliary(inbox, music_screen.message(entity, *want, items, more, shelf, state.get('attributes') or {}, started, failed),
-                                  action, request)
+        message = music_screen.message(entity, *want, items, more, shelf, state.get('attributes') or {}, started, failed, opening)
+        await self.send_auxiliary(inbox, message, action, request)
+
+    def answer_music_play(self, request):
+        """Play what a finger tapped on the music screen, in the room it shows. In a task of its own: a tap may take half
+        a minute until music plays, and the next one, which counts instead, must not wait for it."""
+        found = self.player_request(request)
+        if not found:
+            return
+        inbox, screen, entity, action = found
+        layout = self.layout_of(inbox)
+        rooms, number = music_screen.rooms_of(layout, self.is_music_player), self.media_token(request.get('room'))
+        token = self.media_token(request.get('item'))
+        item = self.shelves.get(inbox, media_library.Shelf()).get(entity, token) if token else None
+        if item is None or not item['play'] or number is None or number >= len(rooms):
+            return
+        room, script = rooms[number], (layout.get('music') or {}).get('script')
+        others = [other for other in dict.fromkeys(r['entity'] for r in rooms) if other != room['entity']]
+
+        async def run():
+            playing = False
+            try:
+                playing = await music_screen.play(self.ha, room, others, item, script)
+            except (ClientError, ConnectionError, TimeoutError, OSError) as error:
+                LOG.info('%s did not start on %s (%s)', item['title'], room['entity'], type(error).__name__)
+            if playing:
+                self.started[room['entity']] = self.started[entity] = (item['type'], item['id'])
+                self.ha.dirty.add(room['entity'])
+                self.ha.changed.set()
+            LOG.info('%s on %s: %s', item['title'], room['entity'], 'playing' if playing else 'no music')
+            await self.send_auxiliary(inbox, music_screen.said(entity, token, playing), action, request)
+
+        before = self.music_plays.get(inbox)
+        if before:
+            before.cancel()
+        self.music_plays[inbox] = asyncio.create_task(run())
 
     async def answer_play(self, request):
         """Play what a screen tapped, on the speaker it chose (or where the player plays now)."""
+        if isinstance(request, dict) and request.get('room') not in (None, ''):
+            self.answer_music_play(request)
+            return
         found = self.player_request(request)
         if not found:
             return
