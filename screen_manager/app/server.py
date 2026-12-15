@@ -75,6 +75,7 @@ import light_effects
 import light_groups
 import cover_groups
 import media_library
+import music_screen
 import rest_mosaic
 import vacuum_card
 import speakers
@@ -2920,6 +2921,9 @@ class Manager:
 
     async def answer_browse(self, request):
         """One page of a folder: the top of the library (folder 0) or a folder a screen got a number for before."""
+        if isinstance(request, dict) and request.get('list'):
+            await self.answer_music(request)
+            return
         found = self.player_request(request)
         token, page = self.media_token(request.get('folder')), self.media_token(request.get('page')) or 0
         if not found or token is None:
@@ -2941,6 +2945,27 @@ class Manager:
         items = media_library.entries(folder, shelf, entity, attrs, started)
         all_pages = media_library.pages(items)
         await self.send_auxiliary(inbox, media_library.message(entity, token, folder['title'], page, all_pages, len(items), failed),
+                                  action, request)
+
+    async def answer_music(self, request):
+        """A part of one of the music screen's lists (music_screen.py), for a Music Assistant player on the layout."""
+        found, want = self.player_request(request), music_screen.wanted(request)
+        if not found or not want:
+            return
+        inbox, screen, entity, action = found
+        entry = (self.registry_index().get(entity) or {}).get('config_entry_id')
+        failed, items, more = False, [], False
+        try:
+            if self.platform_lookup(entity) != music_screen.PLATFORM or not entry:
+                raise ValueError('not a Music Assistant player')
+            items, more = await music_screen.read(self.ha.call_answer, entry, *want)
+        except (ClientError, ConnectionError, TimeoutError, OSError, ValueError) as error:
+            LOG.info('The music of %s did not open (%s)', entity, type(error).__name__)
+            failed = True
+        state = self.ha.states.get(entity, {})
+        started = self.started.get(entity) if media_library.holds_media(state) else None
+        shelf = self.shelves.setdefault(inbox, media_library.Shelf())
+        await self.send_auxiliary(inbox, music_screen.message(entity, *want, items, more, shelf, state.get('attributes') or {}, started, failed),
                                   action, request)
 
     async def answer_play(self, request):

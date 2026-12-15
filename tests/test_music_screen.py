@@ -1,0 +1,138 @@
+"""The music screen's lists (screen_manager/app/music_screen.py): all of a long list, in its order, in messages a screen
+can take, and only for a Music Assistant player of its own layout."""
+import asyncio
+import json
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / 'screen_manager' / 'app'))
+sys.path.insert(0, str(ROOT / 'tests'))
+import media_library  # noqa: E402
+import music_screen  # noqa: E402
+import test_media_library as library  # noqa: E402
+
+PLAYER, ENTRY = library.PLAYER, 'entry1'
+
+
+def playlists(count):
+    """As Music Assistant answers them: Yacht Rock first, for it was played last, and far past 48 in the alphabet."""
+    names = ['Yacht Rock Essentials'] + [f'Playlist {n} with a name that goes on for longer than a cover is wide' for n in range(1, count)]
+    return [{'media_type': 'playlist', 'uri': f'library://playlist/{n}', 'name': name, 'version': '', 'favorite': False,
+             'image': f'https://i.scdn.co/image/{n:040d}'} for n, name in enumerate(names)]
+
+
+class MusicAssistant:
+    def __init__(self, items):
+        self.items, self.asked = items, []
+
+    async def __call__(self, domain, service, data):
+        self.asked.append((domain, service, dict(data)))
+        return {'items': self.items[data['offset']:data['offset'] + data['limit']], 'limit': data['limit'], 'offset': data['offset']}
+
+
+class TheLists(unittest.IsolatedAsyncioTestCase):
+    async def walk(self, items):
+        """Every answer a screen gets that keeps asking where the last one said, until there is no more."""
+        ma, shelf, offset, answers = MusicAssistant(items), media_library.Shelf(), 0, []
+        while True:
+            read, more = await music_screen.read(ma, ENTRY, 'playlist', 'last_played_desc', offset)
+            answers.append(music_screen.message(PLAYER, 'playlist', 'last_played_desc', offset, read, more, shelf))
+            offset = answers[-1]['n']
+            if not offset:
+                return answers, shelf, ma
+            self.assertLess(len(answers), 50, 'the screen keeps asking')
+
+    async def test_a_long_list_comes_whole_and_in_its_order(self):
+        for count in (1, 39, 40, 41, 80, 130):
+            with self.subTest(count=count):
+                answers, shelf, ma = await self.walk(playlists(count))
+                uris = [shelf.get(PLAYER, row[0])['id'] for answer in answers for row in answer['k']]
+                self.assertEqual(uris, [f'library://playlist/{n}' for n in range(count)])
+                self.assertEqual(answers[0]['k'][0][1], 'Yacht Rock Essentials')
+                self.assertEqual({a[2]['order_by'] for a in ma.asked}, {'last_played_desc'})
+
+    async def test_every_answer_fits_a_message(self):
+        answers, _, _ = await self.walk(playlists(130))
+        for answer in answers:
+            self.assertLess(len(json.dumps(answer, ensure_ascii=False, separators=(',', ':')).encode()), 3500)
+
+    async def test_an_item_a_screen_cannot_use_neither_ends_nor_repeats_the_list(self):
+        items = playlists(90)
+        for n in (0, 12, 39, 40, 89):
+            items[n] = {**items[n], 'name': ''}
+        answers, shelf, _ = await self.walk(items)
+        uris = [shelf.get(PLAYER, row[0])['id'] for answer in answers for row in answer['k']]
+        self.assertEqual(uris, [f'library://playlist/{n}' for n in range(90) if n not in (0, 12, 39, 40, 89)])
+
+    async def test_an_empty_list_and_an_answer_that_is_none(self):
+        answers, _, _ = await self.walk([])
+        self.assertEqual((answers[0]['k'], answers[0]['n']), ([], 0))
+        async def nothing(*_):
+            return None
+        with self.assertRaises(ValueError):
+            await music_screen.read(nothing, ENTRY, 'playlist', 'last_played_desc', 0)
+
+    def test_only_questions_this_app_knows(self):
+        self.assertEqual(music_screen.wanted({'list': 'playlist'}), ('playlist', 'last_played_desc', 0))
+        self.assertEqual(music_screen.wanted({'list': 'album', 'order': 'sort_name', 'offset': '40'}), ('album', 'sort_name', 40))
+        for bad in ({'list': 'frigate'}, {'list': 'playlist', 'order': 'drop'}, {'list': 'playlist', 'offset': '-1'},
+                    {'list': 'playlist', 'offset': 'x'}, {'list': 'playlist', 'offset': '999999'}):
+            self.assertIsNone(music_screen.wanted(bad), bad)
+
+    def test_what_an_item_can_do(self):
+        of = lambda kind: music_screen.item_of({'media_type': kind, 'uri': f'library://{kind}/1', 'name': 'One', 'image': None})
+        self.assertTrue(of('playlist')['play'] and of('playlist')['expand'])
+        self.assertFalse(of('radio')['expand'])
+        self.assertIsNone(of('playlist')['thumb'])
+        self.assertIsNone(music_screen.item_of({'media_type': 'playlist', 'name': 'No address'}))
+
+
+class TheApp(unittest.IsolatedAsyncioTestCase):
+    def setUp(self):
+        library.lan_address.base_url.__defaults__[0].clear()
+
+    def manager(self, tmp, platform='music_assistant'):
+        ha = library.TheApp().ha()
+        ha.registry.append({'entity_id': PLAYER, 'platform': platform, 'config_entry_id': ENTRY})
+        ha.platform_of = lambda entity: platform if entity == PLAYER else None
+        ma = MusicAssistant(playlists(130))
+        async def answer(domain, service, data):
+            return await ma(domain, service, data)
+        ha.call_answer = answer
+        m = library.Manager(library.with_screen_grid(ha), Path(tmp) / 'screens.json')
+        library.seed_layout(m, 'text.d1_tiles', library.validate_layout({'title': 'Music', 'tiles': [{'entity': PLAYER, 'name': 'Main Floor'}]}))
+        return m, ha, ma
+
+    async def ask(self, m, ha, **more):
+        ha.log.clear()
+        await m.answer_browse({'inbox': 'text.d1_tiles', 'entity': PLAYER, 'list': 'playlist', 'offset': '0', **more})
+        return [e[2] for e in ha.log if e[0] == 'send']
+
+    async def test_a_screen_asks_and_gets_the_list_of_its_own_player(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            m, ha, ma = self.manager(tmp)
+            (message,) = await self.ask(m, ha)
+            self.assertEqual((message['op'], message['l'], message['k'][0][1]), ('music', 'playlist', 'Yacht Rock Essentials'))
+            self.assertEqual(ma.asked[0][2]['config_entry_id'], ENTRY)
+            (second,) = await self.ask(m, ha, offset=str(message['n']))
+            self.assertEqual(second['o'], message['n'])
+            self.assertEqual(await self.ask(m, ha, entity='media_player.not_on_this_screen'), [])
+            # Its numbers are the library's: a tap plays the playlist behind it.
+            ha.states[PLAYER]['attributes']['supported_features'] = library.PLAYING
+            await m.answer_play({'inbox': 'text.d1_tiles', 'entity': PLAYER, 'item': str(message['k'][0][0])})
+            played = [e[2] for e in ha.log if e[0] == 'call' and e[1] == 'play_media']
+            self.assertEqual([p['media_content_id'] for p in played], ['library://playlist/0'])
+
+    async def test_a_player_of_another_integration_says_so_instead_of_nothing(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            m, ha, ma = self.manager(tmp, platform='spotify')
+            with self.assertLogs('screen_manager', 'INFO'):
+                (message,) = await self.ask(m, ha)
+            self.assertEqual((message.get('x'), message['k'], message['n'], ma.asked), (1, [], 0, []))
+
+
+if __name__ == '__main__':
+    unittest.main()
