@@ -69,6 +69,7 @@ inline Text of(const char *text) { return Text(esphome::StringRef(text)); }
 #include "light_controls.h"
 #include "effects_page.h"
 #include "media_library.h"
+#include "music_screen.h"
 #include "group_page.h"
 #include "tile_controls.h"
 #include "history_view.h"
@@ -3435,6 +3436,7 @@ inline void button_local(uint8_t local) {
     case button_press::HOME: if (back_home) back_home(); break;
     case button_press::STANDBY: if (standby_now) standby_now(); break;
     case button_press::SETTINGS: settings_screen::open(0); break;
+    case button_press::MUSIC: music_screen::open(); break;
     default: break;
   }
 }
@@ -4637,6 +4639,7 @@ inline void restyle() {
   if (room_label) { mark_all(redraw_log::Why::look_changed); render(room_label); }
   if (detail_root && !lv_obj_has_flag(detail_root, LV_OBJ_FLAG_HIDDEN) && detail_tile()) show_detail(detail_index);
   media_library::restyle();
+  music_screen::restyle();
 }
 // The page at rest, or awake again (screen_standby.h, Glass::calm; docs/PAPER.md, "Standby is rest"). Every card and
 // the page bar are drawn again in the other look, as one change of the whole page.

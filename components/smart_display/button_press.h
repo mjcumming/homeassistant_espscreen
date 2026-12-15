@@ -2,8 +2,8 @@
 // A button tile's press (screen.button, docs/BUTTON.md): what the app's words for a tap or a hold mean on this screen.
 //
 // The app sends each press as a few parts joined by "+": "e" tells the app, which runs the Home Assistant action it
-// keeps for the tile (esphome.screen_button); "p<n>" goes to page n, counted from one; "back", "home", "standby" and
-// "settings" are the screen's own (standby shows the screensaver where one is set). "e+p3" runs a scene and then shows
+// keeps for the tile (esphome.screen_button); "p<n>" goes to page n, counted from one; "back", "home", "standby",
+// "settings" and "music" are the screen's own (standby shows the screensaver where one is set, music opens music_screen.h). "e+p3" runs a scene and then shows
 // page 3. What this firmware does not know is left out, so a newer app's part does nothing here instead of refusing
 // the tile.
 // Free of LVGL and of the model: tests/test_button_press.cpp.
@@ -11,7 +11,7 @@
 #include <string>
 
 namespace button_press {
-enum Local : uint8_t { NONE = 0, BACK, HOME, STANDBY, SETTINGS };
+enum Local : uint8_t { NONE = 0, BACK, HOME, STANDBY, SETTINGS, MUSIC };
 
 struct Parsed {
   bool event = false;
@@ -24,6 +24,7 @@ inline uint8_t local_of(const std::string &word) {
   if (word == "home") return HOME;
   if (word == "standby") return STANDBY;
   if (word == "settings") return SETTINGS;
+  if (word == "music") return MUSIC;
   return NONE;
 }
 

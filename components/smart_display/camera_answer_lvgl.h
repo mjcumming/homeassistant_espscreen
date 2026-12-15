@@ -110,7 +110,7 @@ inline void camera_answer(const std::string &view, const std::string &entity, co
     loader.answer("vmap|" + entity, url, now);
 #endif
   } else if (view == "lib") {  // the covers of a page of a player's library (firmware 0.24.0+)
-    media_library::art_answer(entity, url);
+    if (!music_screen::art_answer(entity, url, number)) media_library::art_answer(entity, url);
   } else if (view == "live") {  // a tile's own picture (tile_picture.h), found by its question's number
     tile_picture_answer(number, url, now);
   } else if (view == "pcard") {  // the pictures of a plugin's card over the page (plugin API 0.13)

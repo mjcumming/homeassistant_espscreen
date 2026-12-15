@@ -12,16 +12,74 @@
 #include "esphome/core/defines.h"
 #if defined(RGB_REFILL_P4)
 #include <esp_lcd_panel_rgb.h>
+#include "window_glass.h"
+#if defined(PICTURE_ENGINE_P4) && defined(SCREEN_PICTURES)
+#include "glass.h"
+#include "lvgl.h"  // LVGL's byte order for this display
+#include "picture_engine.h"
+
+// ---- A window of a picture past LVGL (window_glass.h) ----
+namespace window_glass {
+static esp_lcd_panel_handle_t panel = nullptr;
+static int width = 0, height = 0;
+static void *buffer = nullptr;
+static picture_engine::Client client = nullptr;
+
+static void made(esp_lcd_panel_handle_t handle, const esp_lcd_rgb_panel_config_t &config) {
+  // A frame buffer of its own, one RGB565 pixel to every 16-bit word of the bus; anything else stays LVGL's alone.
+  if (config.data_width != 16 || (config.bits_per_pixel != 0 && config.bits_per_pixel != 16) || config.flags.no_fb || config.num_fbs > 1) return;
+  panel = handle;
+  width = static_cast<int>(config.timings.h_res);
+  height = static_cast<int>(config.timings.v_res);
+}
+bool ready() {
+  if (!panel || glass::turn() != 0) return false;  // a turned glass is LVGL's
+  if (!buffer && esp_lcd_rgb_panel_get_frame_buffer(panel, 1, &buffer) != ESP_OK) buffer = nullptr;
+  if (!client) client = picture_engine::client();
+  return buffer && client;
+}
+bool copy(const uint16_t *pixels, int w, int rows, int from, int h, int x, int y) {
+  if (!ready() || x < 0 || y < 0 || from < 0 || h <= 0 || x + w > width || y + h > height || from + h > rows) return false;
+  picture_engine::Block b;
+  b.in = pixels;
+  b.in_w = b.bw = w;
+  b.in_rows = rows;
+  b.by = from;
+  b.bh = h;
+  b.out = buffer;
+  b.out_size = static_cast<size_t>(width) * height * 2;
+  b.out_w = width;
+  b.out_h = height;
+  b.x = x;
+  b.y = y;
+#ifdef LV_COLOR_16_SWAP
+  b.swap = LV_COLOR_16_SWAP;
+#else
+  b.swap = LV_COLOR_FORMAT_DEFAULT == LV_COLOR_FORMAT_RGB565_SWAPPED;
+#endif
+  glass::hold();  // a download's JPEG decode takes turns with it on the 2D-DMA (picture_engine::blit)
+  const bool done = picture_engine::blit(client, b) == 0;
+  glass::release();
+  return done;
+}
+}  // namespace window_glass
+#endif
 
 static constexpr size_t REFILL_LINES = 40;
+static esp_err_t note(esp_err_t err, const esp_lcd_rgb_panel_config_t *config, esp_lcd_panel_handle_t *made) {
+#if defined(PICTURE_ENGINE_P4) && defined(SCREEN_PICTURES)
+  if (err == ESP_OK && made && config) window_glass::made(*made, *config);
+#endif
+  return err;
+}
 
 extern "C" esp_err_t __real_esp_lcd_new_rgb_panel(const esp_lcd_rgb_panel_config_t *config, esp_lcd_panel_handle_t *made);
 extern "C" esp_err_t __wrap_esp_lcd_new_rgb_panel(const esp_lcd_rgb_panel_config_t *config, esp_lcd_panel_handle_t *made) {
   // The two buffers take turns, so a frame is an even number of them; a panel of another height keeps its own size.
   if (!config || config->bounce_buffer_size_px == 0 || config->timings.v_res % (2 * REFILL_LINES) != 0)
-    return __real_esp_lcd_new_rgb_panel(config, made);
+    return note(__real_esp_lcd_new_rgb_panel(config, made), config, made);
   esp_lcd_rgb_panel_config_t own = *config;
   own.bounce_buffer_size_px = config->timings.h_res * REFILL_LINES;
-  return __real_esp_lcd_new_rgb_panel(&own, made);
+  return note(__real_esp_lcd_new_rgb_panel(&own, made), &own, made);
 }
 #endif

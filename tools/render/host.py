@@ -967,6 +967,15 @@ MEDIA_PROBE = '''    - action: render_media
                      open ? centre(lv_obj_get_child(detail_root, 1)).c_str() : "", centre(media_pill_obj).c_str(),
                      centre(media_library_key).c_str(), centre(media_knob).c_str(), keys.c_str(), faults.c_str(),
                      media_library::describe().c_str());
+    # The music screen (music_screen.h): opened or closed first when asked to, then its own account.
+    - action: render_music
+      variables:
+        go: int
+      then:
+        - lambda: |-
+            if (go == 1) music_screen::open();
+            if (go == 2) music_screen::close();
+            ESP_LOGI("render", "%s", music_screen::describe().c_str());
 '''
 # Standby as Auto standby starts it, and the touch that ends it (the screensaver, firmware 0.29.0+).
 SAVER_PROBE = '''    - action: render_standby

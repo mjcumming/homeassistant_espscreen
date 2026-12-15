@@ -23,7 +23,7 @@ inline bool detail_shown() { return detail_root && !lv_obj_has_flag(detail_root,
 // Any card over the page: the detail card, a lamp's colour card, and the effects or lamps page a card opens. One notion
 // for all of them, which the pictures, the pages prepared ahead, a page turn and the live tiles all ask: the colour card
 // in C++ was none of them at first, and the live tiles streamed on over it (2026-10-10, the D1001).
-inline bool card_open() { return detail_shown() || colour_shown() || effects_page::visible() || group_page::visible(); }
+inline bool card_open() { return detail_shown() || colour_shown() || effects_page::visible() || group_page::visible() || music_screen::visible(); }
 // Where the glass shades nothing a picture is no ground for words: dimmed and in two inks, an album's cover leaves
 // the name on it hard to read (a favourite on a reTerminal Sticky's render, 2026-11-27). A tile that carries its
 // words on its picture keeps its icon there: it asks for no picture and waits for none.

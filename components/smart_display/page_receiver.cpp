@@ -961,8 +961,48 @@ std::string receive(const std::string &payload) {
         next.icon = tile_icon::codepoint(string(item[3], 8));
         if (!next.title.empty()) answer.items.push_back(std::move(next));
       }
-      media_library::received(std::move(answer));
+      if (!music_screen::visible() || !music_screen::received(std::move(answer))) media_library::received(std::move(answer));
       result = model.ready() ? "Synced" : "Loading tiles";
+      return true;
+    }();
+    if (op == "music") return [&]() __attribute__((noinline)) -> bool {
+      // The music screen (music_screen.h, the app's music_screen.py): what came of a tap (`w`, the item's number), or a
+      // part of a list, each item as the library's, with the rooms, the lists and the words beside the first (`u`).
+      const std::string entity = string(root["e"], 120);
+      if (!valid_entity(entity)) return false;
+      result = model.ready() ? "Synced" : "Loading tiles";
+      if (root["w"].is<unsigned>()) { music_screen::said(root["w"].as<uint32_t>(), (root["ok"] | 0) == 1); return true; }
+      if (!root["view"].is<unsigned>() || root["view"].as<unsigned>() != library_view_id) return true;
+      if (!root["k"].is<JsonArray>()) return false;
+      music_screen::Answer answer;
+      answer.entity = entity;
+      answer.list = string(root["l"], 16);
+      answer.offset = root["o"] | 0u;
+      answer.next = root["n"] | 0u;
+      answer.failed = (root["x"] | 0) == 1;
+      for (JsonVariant item : root["k"].as<JsonArray>()) {
+        if (answer.items.size() >= media_library::LIMIT || !item.is<JsonArray>() || item.size() != 4 || !item[0].is<unsigned>()) continue;
+        media_library::Item next;
+        next.token = item[0].as<uint32_t>();
+        next.title = string(item[1], 48);
+        next.flags = static_cast<uint8_t>(item[2] | 0u);
+        next.icon = tile_icon::codepoint(string(item[3], 8));
+        if (!next.title.empty()) answer.items.push_back(std::move(next));
+      }
+      if (root["u"].is<JsonObject>()) {
+        JsonObject u = root["u"];
+        answer.setup.home = string(u["h"], 120);
+        for (JsonVariant one : u["s"].as<JsonArray>())
+          if (one.is<JsonArray>() && one.size() == 3 && answer.setup.sections.size() < 8)
+            answer.setup.sections.push_back({string(one[0], 16), string(one[1], 32), tile_icon::codepoint(string(one[2], 8))});
+        for (JsonVariant one : u["r"].as<JsonArray>())
+          if (one.is<JsonArray>() && one.size() == 2 && answer.setup.rooms.size() < 8 && valid_entity(string(one[0], 120)))
+            answer.setup.rooms.push_back({string(one[0], 120), string(one[1], 32)});
+        answer.setup.starting = string(u["w"][0], 40);
+        answer.setup.failed = string(u["w"][1], 40);
+        answer.setup.nothing = string(u["w"][2], 40);
+      }
+      music_screen::received(std::move(answer));
       return true;
     }();
     // A sensor's new state alone (op "value", firmware dev, the hello's "short_values"; docs/PAGES.md "A value alone"):

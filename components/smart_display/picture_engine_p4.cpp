@@ -167,7 +167,6 @@ void drop(Client client) {
 }
 int blit(Client client, const Block &b) {
   if (!client) return ESP_ERR_INVALID_STATE;
-  if (b.swap) return ESP_ERR_NOT_SUPPORTED;  // no P4 panel ESPHome makes is drawn big-endian
   ppa_srm_oper_config_t srm{};
   srm.in.buffer = b.in;
   srm.in.pic_w = b.in_w;
@@ -191,6 +190,7 @@ int blit(Client client, const Block &b) {
   // ESPHome's LVGL turns clockwise, the PPA counter-clockwise (ppa_angle).
   srm.rotation_angle = static_cast<ppa_srm_rotation_angle_t>(ppa_angle(b.turn));
   srm.scale_x = srm.scale_y = b.scale / 16.0f;  // sixteenths (fit, cut)
+  srm.byte_swap = b.swap;  // a panel drawn big-endian: a P4's RGB panel (window_glass.h)
   srm.mode = PPA_TRANS_MODE_BLOCKING;
   return ppa_do_scale_rotate_mirror(static_cast<ppa_client_handle_t>(client), &srm);
 }

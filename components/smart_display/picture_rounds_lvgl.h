@@ -382,7 +382,7 @@ inline void pictures_round() {
   vacuum_card::picture_want();
 #endif
   picture_loader::Want library;
-  if (media_library::picture_want(library)) loader.want(owners::LIBRARY, std::move(library));
+  if (media_library::picture_want(library) || music_screen::picture_want(library)) loader.want(owners::LIBRARY, std::move(library));
   card_picture_wants();
   plugin_host::card_picture_want();
   plugin_host::saver_picture_want();

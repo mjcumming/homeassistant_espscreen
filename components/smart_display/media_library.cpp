@@ -7,6 +7,7 @@
 #define SD_GLOBALS_ELSEWHERE  // the globals of the headers are main.cpp's (sd_global.h)
 #include "esphome/core/log.h"
 #include "runtime_tiles.h"
+#include "media_parts.h"
 
 namespace media_library {
 using runtime_tiles::Tile;
@@ -195,15 +196,15 @@ void art_forget_download() {
 
 // ---- drawing ----
 static lv_obj_t *plain(lv_obj_t *parent, int x, int y, int w, int h) { return effects_page::plain(parent, x, y, w, h); }
-static lv_obj_t *words(lv_obj_t *parent, const std::string &text, const lv_font_t *font, theme::Role role, lv_text_align_t align,
-                       int x, int y, int w, int lines = 1) {
+lv_obj_t *words(lv_obj_t *parent, const std::string &text, const lv_font_t *font, theme::Role role, lv_text_align_t align, int x, int y, int w,
+                int lines) {
   auto *label = effects_page::text(parent, text, font, role, align);
   lv_obj_set_pos(label, x, y);
   lv_obj_set_width(label, std::max(1, w));
   lv_obj_set_height(label, lv_font_get_line_height(font) * lines);
   return label;
 }
-static lv_obj_t *glyph(lv_obj_t *parent, uint32_t codepoint, const char *fallback, const lv_font_t *font, uint32_t color) {
+lv_obj_t *glyph(lv_obj_t *parent, uint32_t codepoint, const char *fallback, const lv_font_t *font, uint32_t color) {
   auto *label = lv_label_create(parent);
   lv_obj_remove_flag(label, LV_OBJ_FLAG_CLICKABLE);
   lv_obj_set_style_text_font(label, font, 0);
@@ -630,7 +631,7 @@ static void menu_volume_event(lv_event_t *e) {
       if (index < x->speaker_volumes.size()) x->speaker_volumes[index] = static_cast<int8_t>(value);
   menu_drawn = menu_key(t);
 }
-static lv_obj_t *volume_slider(lv_obj_t *parent, int x, int y, int w, int h, int value) {
+lv_obj_t *volume_slider(lv_obj_t *parent, int x, int y, int w, int h, int value) {
   auto *s = lv_slider_create(parent);
   lv_obj_remove_style_all(s);
   lv_obj_remove_flag(s, LV_OBJ_FLAG_SCROLLABLE);
