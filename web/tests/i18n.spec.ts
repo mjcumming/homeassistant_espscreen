@@ -31,7 +31,8 @@ describe("English", () => {
     expect(Object.keys(en).sort()).toEqual(["addon", "editor", "screen"]);
     expect(Object.keys((en as any).addon.errors).sort()).toEqual(['layout', 'pages', 'top_bar']);
     // Of the add-on's words for the screens only what a favourite plays, which its card on the mockup names (Playlist).
-    expect(Object.keys((en as any).addon).sort()).toEqual(["errors", "screen"]);
+    // And the names of the music screen's lists, which its settings show.
+    expect(Object.keys((en as any).addon).sort()).toEqual(["errors", "music", "screen"]);
     expect(Object.keys((en as any).addon.screen)).toEqual(["media"]);
     expect(t("addon.screen.media.playlist")).toBe("Playlist");
     expect(Object.keys((en as any).screen).sort()).toEqual(["climate", "cover", "date", "ha", "navigation", "number", "script", "tile", "time"]);

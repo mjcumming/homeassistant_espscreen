@@ -46,6 +46,18 @@ describe("what a layout says of its music", () => {
   });
 });
 
+describe("a layout with a button that opens the music", () => {
+  it("is a layout the editor takes, as it came", () => {
+    const from = layout();
+    from.pages[0].tiles.push({ id: "t3", content: { kind: "builtin", name: "button" }, appearance: { label: "Browse" },
+      interaction: { button: { tap: { local: "music" } } }, placement: { row: 2, column: 0, columns: 1, rows: 1 } } as any);
+    from.music = { lists: ["playlist"], rooms: [{ entity: MAIN }, { entity: MAIN, name: "Everywhere", everywhere: true }], script: "script.play" };
+    const kept = pages.validatePages(pages.clone(from), { columns: 4, rows: 5 } as any);
+    expect(kept.music).toEqual(from.music);
+    expect((kept.pages[0].tiles.find((one) => one.appearance.label === "Browse") as any).interaction.button).toEqual({ tap: { local: "music" } });
+  });
+});
+
 describe("its settings", () => {
   beforeEach(() => {
     useInventoryStore().inventory = { csrf: "t", connected: true, entities: [{ id: BED, name: "Bedroom speaker" }, { id: "script.play", name: "Play it" }], screens: [] } as unknown as Inventory;
@@ -56,6 +68,7 @@ describe("its settings", () => {
   it("shows the rooms by their names and changes the draft", async () => {
     const view = mount(MusicSettings), doc = useDocumentStore();
     expect(view.find("#music-rooms").text()).toContain("Main Floor");
+    expect(view.find("#music-lists").text()).toContain("Playlists");
     expect(view.find("#music-rooms").text()).toContain("Bedroom speaker");
     const switches = () => view.find("#music-rooms").findAll("[role=switch]");
     await switches()[2].trigger("click");

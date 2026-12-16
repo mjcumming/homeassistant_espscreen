@@ -3,6 +3,9 @@
 // press the inspector did not make (an action typed elsewhere) reads as a custom action, so nothing is lost.
 import type { ButtonLocal, ButtonPress } from "../types";
 
+/** What a press may do on the screen itself, as the add-on takes it (button.py LOCALS); the one list of the editor. */
+export const BUTTON_LOCALS: readonly ButtonLocal[] = ["back", "home", "standby", "settings", "music"];
+
 export type PressKind = "none" | "page" | ButtonLocal | "scene" | "script" | "automation" | "toggle" | "turn_on" | "turn_off" | "press" | "custom";
 /** The kinds that act on an entity, the domains whose entities they offer, and the action each calls. */
 export const ENTITY_KINDS: Partial<Record<PressKind, { domains: string[]; action: (entity: string) => string }>> = {
@@ -33,7 +36,7 @@ export function pressOf(kind: PressKind, was: ButtonPress | undefined, firstPage
   const then = was?.page && was.action ? { page: was.page } : {};
   if (kind === "none") return null;
   if (kind === "page") return { page: was?.page ?? firstPage };
-  if (["back", "home", "standby", "settings", "music"].includes(kind)) return { local: kind as ButtonLocal };
+  if ((BUTTON_LOCALS as readonly string[]).includes(kind)) return { local: kind as ButtonLocal };
   if (kind === "custom") return was?.action ? { ...was, local: undefined } as ButtonPress : null;
   const entity = was?.target && ENTITY_KINDS[kind]!.domains.includes(was.target.split(".")[0]) ? was.target : undefined;
   return entity ? { action: ENTITY_KINDS[kind]!.action(entity), target: entity, ...then } : null;

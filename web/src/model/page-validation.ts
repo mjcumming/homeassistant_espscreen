@@ -2,6 +2,7 @@
  * shared conformance fixtures keep the two document boundaries aligned.
  */
 import { t } from '../i18n';
+import { BUTTON_LOCALS } from './button';
 import { isWideSize } from './sizes';
 import { TILE, ofType, taps as catalogueTaps } from './catalogue';
 import { PLUGIN_LIST_MAX, PLUGIN_OPTION_MAX, PLUGIN_OPTIONS_BYTES, PLUGIN_TILE } from './plugins';
@@ -164,7 +165,6 @@ export function validatePageShape(layout: PageLayout, plugins = false) {
   }
 }
 
-const BUTTON_LOCALS = ['back', 'home', 'standby', 'settings'];
 const ACTION_NAME = /^[a-z0-9_]+\.[a-z0-9_]+$/;
 const TARGET_KEYS = ['entity_id', 'device_id', 'area_id', 'floor_id', 'label_id'];
 function validatePress(press: any, pages: Set<string>) {

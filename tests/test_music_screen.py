@@ -92,6 +92,15 @@ class TheLists(unittest.IsolatedAsyncioTestCase):
             with self.assertRaises(ValueError, msg=str(bad)):
                 music_screen.validate(bad)
 
+    def test_a_button_may_open_it_wherever_a_press_is_read(self):
+        import re
+        import button
+        known = re.search(r'BUTTON_LOCALS[^=]*= \[(.*?)\]', (ROOT / 'web/src/model/button.ts').read_text())[1]
+        self.assertEqual(tuple(re.findall(r'"(\w+)"', known)), button.LOCALS)
+        firmware = (ROOT / 'components/smart_display/button_press.h').read_text()
+        for word in button.LOCALS:
+            self.assertIn(f'word == "{word}"', firmware)
+
     def test_the_firmware_holds(self):
         import subprocess
         with tempfile.TemporaryDirectory() as tmp:
