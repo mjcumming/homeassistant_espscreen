@@ -33,6 +33,20 @@ constexpr uint32_t FAILED_MS = 6000;      // how long the foot says what did not
 
 struct Section { std::string kind, name; uint32_t icon = 0; };
 struct Room { std::string entity, name; };
+// The room a page is about, by the players on it: the one with a player's entity and name, else the first with its entity.
+// rooms.size() for a page of no room, or of more than one: that page does not say where its music goes.
+inline size_t room_of_page(const std::vector<Room> &rooms, const std::vector<Room> &players) {
+  size_t found = rooms.size();
+  for (const auto &player : players) {
+    size_t here = rooms.size();
+    for (size_t i = rooms.size(); i-- > 0;) if (rooms[i].entity == player.entity) here = i;
+    for (size_t i = rooms.size(); i-- > 0;) if (rooms[i].entity == player.entity && rooms[i].name == player.name) here = i;
+    if (here == rooms.size() || here == found) continue;
+    if (found != rooms.size()) return rooms.size();
+    found = here;
+  }
+  return found;
+}
 // What the app says when the screen opens: the player whose library it is, the lists, the rooms and the words.
 struct Setup {
   std::string home;

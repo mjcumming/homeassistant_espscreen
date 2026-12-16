@@ -92,5 +92,15 @@ int main() {
   // A finger that rests before it leaves does not throw the wall.
   Slide rest; rest.end = 1000; rest.press(); rest.drag(-40, 16); for (int i = 0; i < 8; ++i) rest.drag(0, 16);
   rest.release(); const float stood = rest.pos; while (rest.run(16)) {} assert(rest.pos - stood < 3);
+  // The room of the page it opens from, by entity and name; a page of several rooms, or of none, says nothing.
+  {
+    const std::vector<Room> rooms{{"m.main", "Main Floor"}, {"m.bed", "Bedroom"}, {"m.main", "Everywhere"}};
+    assert(room_of_page(rooms, {{"m.bed", "Bedroom"}}) == 1);
+    assert(room_of_page(rooms, {{"m.main", "Everywhere"}}) == 2);
+    assert(room_of_page(rooms, {{"m.main", "Renamed"}}) == 0);
+    assert(room_of_page(rooms, {{"m.tv", "TV"}, {"m.bed", "x"}}) == 1);
+    assert(room_of_page(rooms, {{"m.bed", "Bedroom"}, {"m.main", "Main Floor"}}) == 3);
+    assert(room_of_page(rooms, {}) == 3 && room_of_page({}, {{"m.bed", "Bedroom"}}) == 0);
+  }
   puts("music screen ok");
 }

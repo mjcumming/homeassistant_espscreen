@@ -16,6 +16,7 @@ The firmware leaves the screen out on other chips (`music_screen.cpp`). `boards.
 
 - A tap on a playlist, an album or a radio station plays it in the room at the top. The cover gets a ring and the foot says "Starting" until music plays, or "Did not start".
 - A tap on an artist opens its albums. In Favorites it plays radio based on the artist. Holding an album or a playlist opens what is in it. Back goes to the list where it stood.
+- It opens in the room of the page it was opened from, when that page has the player of one room. Otherwise it stays in the room it was last in, or goes to the one where music plays.
 - The room at the top opens the list of rooms.
 - A tap on the list that is open goes back to its top.
 

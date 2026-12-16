@@ -32,6 +32,7 @@ constexpr float CALM = 0.5f;             // pixels a millisecond: a wall that ru
 // ---- what outlives the screen: the next time it opens as it was left ----
 static Setup setup;
 static size_t room = 0;
+static std::vector<Room> page_players;  // of the page it was opened from, until the app said the rooms
 static std::string section;
 
 // ---- while open ----
@@ -441,9 +442,10 @@ void received(Answer &&answer) {
   if (answer.setup.ready()) {
     const std::string entity = room < setup.rooms.size() ? setup.rooms[room].entity : std::string(), name = room < setup.rooms.size() ? setup.rooms[room].name : std::string();
     setup = std::move(answer.setup);
-    // The room it was on, or the one where music plays, or the first.
-    size_t found = setup.rooms.size();
-    for (size_t i = 0; i < setup.rooms.size(); ++i) if (setup.rooms[i].entity == entity && setup.rooms[i].name == name) found = i;
+    // The room of the page it was opened from, the room it was on, the one where music plays, or the first.
+    size_t found = room_of_page(setup.rooms, page_players);
+    page_players.clear();
+    for (size_t i = 0; i < setup.rooms.size() && found == setup.rooms.size(); ++i) if (setup.rooms[i].entity == entity && setup.rooms[i].name == name) found = i;
     for (size_t i = 0; i < setup.rooms.size() && found == setup.rooms.size(); ++i) {
       const Tile *t = effects_page::tile_of ? effects_page::tile_of(setup.rooms[i].entity) : nullptr;
       if (t && t->state == "playing") found = i;
@@ -611,6 +613,7 @@ static void room_event(lv_event_t *e) {
   const size_t index = static_cast<size_t>(reinterpret_cast<intptr_t>(lv_event_get_user_data(e)));
   if (!effects_page::steady() || index >= setup.rooms.size()) return;
   room = index;
+  page_players.clear();
   lv_async_call([](void *) { menu_close(); draw_head(); remark(); draw_foot(true); }, nullptr);
 }
 static void menu_open(lv_event_t *) {
@@ -873,6 +876,13 @@ void open() {
     screen_hooks::away().push_back([]() { return visible(); });
     hooked = true;
   }
+  page_players.clear();
+  std::array<rt::Placement, rt::TILES_MAX> places;
+  rt::place(rt::model, places);
+  for (size_t i = 0; i < rt::model.count && i < places.size(); ++i)
+    if (rt::shown_page && places[i].page == *rt::shown_page && rt::model.tiles[i].entity.rfind("media_player.", 0) == 0)
+      page_players.push_back({rt::model.tiles[i].entity, rt::model.tiles[i].name});
+  if (const size_t here = room_of_page(setup.rooms, page_players); here < setup.rooms.size()) room = here;
   build();
   if (!make_ring()) {
     ESP_LOGE(TAG, "no memory for the wall (%d x %d)", wall.w, wall.ring_h());
