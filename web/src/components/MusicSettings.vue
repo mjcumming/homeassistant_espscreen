@@ -61,6 +61,7 @@ function change(next: MusicSettings) {
 </template>
 
 <style scoped>
-.music-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 8px; }
-.music-row > :deep(.ui-select) { min-width: 160px; }
+.music-card > :deep(.switch-row) { min-height: 36px; }
+.music-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 8px; white-space: nowrap; }
+.music-row > :deep(.ui-select) { flex: 0 1 220px; }
 </style>
