@@ -56,7 +56,7 @@ CrowPanel Advanced 5 (ESP32-P4, RGB, 800 x 480), 2026-12-15:
 | One ready picture, moved by LVGL | 13 to 18 |
 | One ready picture, copied to the panel | 58 to 60 |
 | This screen, 130 items, a flick over half the list | 55, no row drawn late |
-| This screen, a real library of 130 playlists with their covers | 52, no row drawn late |
+| This screen, a real library of more than 100 playlists with their covers | 52, no row drawn late |
 
 The screen logs one such line after each movement.
 
