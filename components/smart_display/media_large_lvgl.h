@@ -14,7 +14,7 @@ inline bool media_large_card(const Widgets &w,const Tile &t){
   if(w.full||w.key||t.domain()!="media_player"||t.display!="cover"||t.row_span()<2||!theme::shades())return false;
   const int card_w=content_width(w)+lv_obj_get_style_space_left(w.tile,LV_PART_MAIN)+lv_obj_get_style_space_right(w.tile,LV_PART_MAIN);
   const int card_h=content_height(w)+lv_obj_get_style_space_top(w.tile,LV_PART_MAIN)+lv_obj_get_style_space_bottom(w.tile,LV_PART_MAIN);
-  return media_large::shown(card_w,card_h,ui::mm(media_large::MIN_W_MM),ui::mm(media_large::MIN_H_MM));
+  return media_large::shown(card_w,card_h,ui::mm(media_large::MIN_W_MM),ui::mm(media_large::MIN_H_MM),ui::mm(media_large::STACKED_MIN_MM));
 }
 // The playback keys the tile's chosen controls have (tile_controls::keys_for), and whether it has the volume.
 inline unsigned media_large_keys(const Tile &t,std::array<tile_controls::Key,3> &keys){
@@ -85,6 +85,11 @@ inline void render_media_large(Widgets &w,const Tile &t,int width,int height){
   m.keys=media_large_keys(t,keys);
   for(int n=0;n<m.keys;++n)if(keys[n].command==MEDIA_PLAY_PAUSE||m.keys==1)m.primary=n;
   m.volume=media_large_volume(t);
+  m.stacked=width<ui::mm(media_large::MIN_W_MM)-2*(int)lv_obj_get_style_space_left(w.tile,LV_PART_MAIN);
+  if(m.stacked){  // smaller keys, so the speaker's name keeps its room beside the volume's; a longer one in the tile's own face
+    m.key=ui::px(56);m.gap=ui::px(10);
+    if(text_width(lv_label_get_text(w.title),name_font)>width-2*m.margin-m.icon-(m.volume?2*m.key+m.gap+m.space:0)-m.gap){name_font=w.title_font;m.name_h=lv_font_get_line_height(name_font);}
+  }
   w.hand_r=m.primary;
   // The title in the board's largest text face that holds it in two lines, else the next one; one too long for the
   // smallest ends in dots.
@@ -92,7 +97,7 @@ inline void render_media_large(Widgets &w,const Tile &t,int width,int height){
   const int words_w=media_large::layout(m,1,true).words_w;
   const lv_font_t *face=headline;int lines=1;
   for(const auto *f:faces){
-    if(!f||!face_covers(f,title))continue;
+    if(!f||!face_covers(f,title)||(m.stacked&&f==large_title_font))continue;  // under one another, the largest face covers the picture
     lv_point_t need;lv_text_get_size(&need,title.c_str(),f,0,0,words_w,LV_TEXT_FLAG_NONE);
     const int line_h=lv_font_get_line_height(f);
     lines=std::max(1,std::min(2,((int)need.y+line_h/2)/line_h));face=f;

@@ -1689,6 +1689,31 @@ inline void media_standing(Widgets &w,const Tile &t,int x,int y,int width,int he
   if(!lv_obj_has_state(s,LV_STATE_PRESSED) && !(t.pending && !t.confirmed))lv_slider_set_value(s,slider_value(t),LV_ANIM_OFF);
   lv_obj_remove_flag(s,LV_OBJ_FLAG_HIDDEN);
 }
+// The track's bar on a player's taller card, between its words and its controls: the time, the bar, the track's length.
+// Returns the height it took of `room`, 0 where the words would miss it. Its parts are numbered as on the media card over
+// a page (4 the track, 5 its fill, 6 and 7 the times), and tick() moves them the same way (media_progress).
+inline int media_tall_bar(Widgets &w,const Tile &t,const tall_tile::Rect &room,int words_h,int gap){
+  const auto &x=t.extra();
+  const lv_font_t *font=small_font?small_font:w.value_font;
+  const int line=lv_font_get_line_height(font),bar=ui::px(6),took=line+gap;
+  // The widest the times get, so the bar keeps its ends while they count.
+  const std::string total=media_card::clock_text(x.media_duration);
+  std::string widest=total;for(char &c:widest)if(c>='0'&&c<='9')c='8';
+  const int times=text_width(widest,font)+ui::px(2),space=2*gap,length=room.w-2*(times+space);
+  if(room.h<words_h+gap+took||length<4*times)return 0;
+  const int top=room.bottom()-line;
+  const bool play=media_card::playing(t.state);
+  const uint32_t now=now_epoch();
+  const media_card::Rect track{times+space,top+(line-bar)/2,length,bar};
+  auto fill=track;fill.w=std::max(bar,length*std::max(0,media_card::progress(x.media_position,x.media_position_at,now,play,x.media_duration))/1000);
+  w.media_bar_w=length;
+  w.parts[4]=media_box(w.extra,w.parts[4],track,theme::hex(theme::TRACK),LV_RADIUS_CIRCLE);
+  w.parts[5]=media_box(w.extra,w.parts[5],fill,theme::hex(theme::ACCENT),LV_RADIUS_CIRCLE);
+  part_label(w,6,font,0,top,times,LV_TEXT_ALIGN_LEFT,media_card::clock_text(media_card::elapsed_seconds(x.media_position,x.media_position_at,now,play,x.media_duration)));
+  part_label(w,7,font,room.w-times,top,times,LV_TEXT_ALIGN_RIGHT,total);
+  for(unsigned i=4;i<8;++i)lv_obj_remove_flag(w.parts[i],LV_OBJ_FLAG_HIDDEN);
+  return took;
+}
 // A light's presets on a card of one cell (module light_presets): its heading over a row of the keys, as a taller card
 // has its controls under its name.
 inline bool preset_cell(const Widgets &w,const Tile &t){
@@ -1970,7 +1995,11 @@ inline bool render_tall(Widgets &w,const Tile &t,bool selected,int width,int hei
       font=step.title;small=step.artist;secondary=both;break;
     }
     const int fh=lv_font_get_line_height(font),ah=lv_font_get_line_height(small);
-    int y=body.y+std::max(0,(body.h-fh-(secondary?ah+gap/2:0))/2);
+    const int words_h=fh+(secondary?ah+gap/2:0);
+    // The track's bar with its times, on one line at the foot of the words' room (media_tall_bar): only where the room
+    // holds it without taking from the words, and only for a track with a length.
+    if(x.media_duration&&!title.empty())body.h-=media_tall_bar(w,t,{0,body.y,width,body.h},words_h,gap);
+    int y=body.y+std::max(0,(body.h-words_h)/2);
     if(text(0,title,font,{0,y,width,fh},LV_TEXT_ALIGN_LEFT))drop_repeat(title);
     if(secondary)text(1,artist,small,{0,y+fh+gap/2,width,ah},LV_TEXT_ALIGN_LEFT);
   }else if(tile_controls::thermostat(t)&&std::isfinite(t.current)){
@@ -2059,6 +2088,11 @@ inline void style_tall(Widgets &w,const Tile &t){
   const auto ink=theme::color(photo?theme::CAMERA_INK:theme::INK),muted=theme::color(photo?theme::CAMERA_INK:theme::MUTED);
   set_color(w.title,LV_STYLE_TEXT_COLOR,ink);set_color(w.value,LV_STYLE_TEXT_COLOR,muted);
   for(unsigned i=0;i<2;++i)if(w.parts[i])set_color(w.parts[i],LV_STYLE_TEXT_COLOR,i?muted:ink);
+  if(t.domain()=="media_player"&&w.parts[5]){  // the track's bar (media_tall_bar): white on a cover, as on a large one
+    set_color(w.parts[4],LV_STYLE_BG_COLOR,theme::color(photo?theme::CAMERA_INK:theme::TRACK));set_number(w.parts[4],LV_STYLE_BG_OPA,photo?LV_OPA_30:LV_OPA_COVER);
+    set_color(w.parts[5],LV_STYLE_BG_COLOR,theme::color(photo?theme::CAMERA_INK:theme::ACCENT));
+    for(unsigned i:{6u,7u})set_color(w.parts[i],LV_STYLE_TEXT_COLOR,muted);
+  }
   if(photo){set_color(w.circle,LV_STYLE_BG_COLOR,theme::color(theme::CAMERA_TRACK));set_color(w.icon,LV_STYLE_TEXT_COLOR,ink);}
   if(w.panel_mode=="playback"){
     for(unsigned n=0;n<3;++n)if(w.keys[n]){
@@ -4615,7 +4649,7 @@ inline void tick() {
       // A favourite whose start never came stops saying it starts (firmware 0.24.0+).
       if(t.favorite()&&w.index<TILES_MAX&&favorite_started_at[w.index]&&!favorite_starting(w.index,t))card(w.index);
       // A media tile over the whole page: its bar runs on while the track plays (firmware 0.2.64+).
-      if(beat && (w.extra_mode=="media" || w.extra_mode=="media_large") && w.extra && !lv_obj_has_flag(w.extra,LV_OBJ_FLAG_HIDDEN) && w.parts[5] && !lv_obj_has_flag(w.parts[5],LV_OBJ_FLAG_HIDDEN) && media_card::has_track(t.state))media_progress(t,w.parts[5],w.parts[6],w.media_bar_w);
+      if(beat && (w.extra_mode=="media" || w.extra_mode=="media_large" || (w.extra_mode=="tall" && t.domain()=="media_player")) && w.extra && !lv_obj_has_flag(w.extra,LV_OBJ_FLAG_HIDDEN) && w.parts[5] && !lv_obj_has_flag(w.parts[5],LV_OBJ_FLAG_HIDDEN) && media_card::has_track(t.state))media_progress(t,w.parts[5],w.parts[6],w.media_bar_w);
       // A cover kept while the next one was on its way, whose wait ran out: the card draws itself again without it. A
       // stream that just became one (media_live) draws it again with "Live".
       if(w.extra_mode=="media" && ((w.cover_hold && static_cast<int32_t>(esphome::millis()-w.cover_hold)>=0) || media_live(t)!=w.media_live))refresh_tile(w.index, redraw_log::TileWhy::picture);

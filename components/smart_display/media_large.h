@@ -19,7 +19,19 @@ using media_card::Rect;
 // From this size, in millimetres of the card's own box, on every board: three cells of three on a 10-inch and on a
 // 7-inch, never on a 5-inch or smaller. Under it the tall card's recipe reads well.
 constexpr int MIN_W_MM = 100, MIN_H_MM = 55;
-inline bool shown(int card_w, int card_h, int min_w, int min_h) { return card_w >= min_w && card_h >= min_h; }
+// An upright screen's card (a 5-inch standing up: 61 mm square) has the width for the words or the keys, not for both:
+// there they stand under one another (Metrics::stacked).
+constexpr int STACKED_MIN_MM = 55;
+inline bool stacked(int card_w, int card_h, int min_w, int min_stacked) {
+#ifdef MEDIA_UPRIGHT
+  return card_w < min_w && card_w >= min_stacked && card_h >= min_stacked && card_h * 10 >= card_w * 9;
+#else
+  return false;
+#endif
+}
+inline bool shown(int card_w, int card_h, int min_w, int min_h, int min_stacked = 1 << 30) {
+  return (card_w >= min_w && card_h >= min_h) || stacked(card_w, card_h, min_w, min_stacked);
+}
 
 struct Metrics {
   int width = 0, height = 0;         // the card's content
@@ -32,6 +44,7 @@ struct Metrics {
   int title_h = 0, artist_h = 0;     // one line of each
   int keys = 0, primary = -1;        // how many playback keys, and which is the play key
   bool volume = false;               // the two volume keys
+  bool stacked = false;              // the words over the bar, the keys under it in the middle
 };
 struct Layout {
   Rect icon, name, line, title, artist, bar, minus, plus;
@@ -43,7 +56,7 @@ inline Layout layout(const Metrics &m, int lines, bool artist) {
   Layout l;
   const int x = m.margin, w = std::max(1, m.width - 2 * m.margin), top = m.margin, bottom = m.height - m.margin;
   l.bar = {x, bottom - m.bar, w, m.bar};
-  const int foot = l.bar.y - m.space;
+  int foot = l.bar.y - m.space;
   int row = 0;
   for (int n = 0; n < m.keys; ++n) row += (n == m.primary ? m.play : m.key) + (n ? m.gap : 0);
   int kx = x + w - row;
@@ -54,6 +67,12 @@ inline Layout layout(const Metrics &m, int lines, bool artist) {
     kx += side + m.gap;
   }
   l.words_w = std::max(1, w - (row ? row + 2 * m.space : 0));
+  if (m.stacked) {
+    for (int n = 0; n < m.keys; ++n) l.keys[n].x -= (w - row) / 2, l.keys[n].y += bottom - foot;
+    l.bar.y = bottom - (m.keys ? tallest + m.space : 0) - m.bar;
+    foot = l.bar.y - m.space;
+    l.words_w = w;
+  }
   const int artist_h = artist ? m.artist_h : 0;
   l.artist = {x, foot - artist_h, l.words_w, artist_h};
   l.title = {x, l.artist.y - lines * m.title_h, l.words_w, lines * m.title_h};
