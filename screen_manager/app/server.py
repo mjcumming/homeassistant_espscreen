@@ -6112,6 +6112,9 @@ def create_app(manager, development=False):
             screen['clock_library'] = has_module(screen, screen_saver.MODULE)
             # A cover drawn as a window (docs/COVERS.md): a board with the module, on a glass that has shades to mix.
             screen['cover_window'] = has_module(screen, COVER_WINDOW) and not SHAPES.get(board_of(screen), {}).get('inks')
+            # The music screen (docs/MUSIC_SCREEN.md): only a board that scrolls its wall of covers smoothly has it, so the
+            # editor offers its button and its settings there only.
+            screen['music_screen'] = bool(SHAPES.get(board_of(screen), {}).get('music_screen'))
             # Whether the board draws pictures (camera tiles, an alert's snapshot, an album cover): the boards with
             # memory for them say so with their camera sizes (boards.json); the firmware that draws them is a
             # separate question the editor asks by version, so an older screen still learns what an update brings.

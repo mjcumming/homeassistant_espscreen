@@ -2,12 +2,14 @@
 import { flushPromises, mount } from "@vue/test-utils";
 import { beforeEach, describe, expect, it } from "vitest";
 import MusicSettings from "../src/components/MusicSettings.vue";
+import ButtonPressWizard from "../src/components/inspector/ButtonPressWizard.vue";
 import { clean, opensOn, players, roomsOf, withEverywhere, withList, withRoom } from "../src/model/music";
 import { kindOf, pressOf } from "../src/model/button";
 import { validatePageShape } from "../src/model/page-validation";
 import * as pages from "../src/model/pages";
 import { useDocumentStore } from "../src/stores/document";
 import { useInventoryStore } from "../src/stores/inventory";
+import { useScreenStore } from "../src/stores/screen";
 import type { Inventory, PageLayout } from "../src/types";
 
 const MAIN = "media_player.main", BED = "media_player.bed";
@@ -79,5 +81,17 @@ describe("its settings", () => {
     expect(doc.document!.music).toBeUndefined();
     await view.find("#music-lists").findAll("[role=switch]")[3].trigger("click");
     expect(doc.document!.music).toEqual({ lists: ["playlist", "artist", "album"] });
+  });
+});
+
+describe("the button that opens the music", () => {
+  it.each([[true, 1], [false, 0]])("is offered where the board has the music screen (%s)", async (has, offered) => {
+    useInventoryStore().inventory = { csrf: "t", connected: true, entities: [], screens: [{ id: "s", name: "S", online: true, music_screen: has }] } as unknown as Inventory;
+    useScreenStore().selected = "s";
+    const view = mount(ButtonPressWizard, { props: { which: "tap", pages: [["p", "Home"]] } });
+    await view.find("button").trigger("click");
+    await flushPromises();
+    expect(view.findAll(".wiz-kind-settings")).toHaveLength(1);
+    expect(view.findAll(".wiz-kind-music")).toHaveLength(offered);
   });
 });

@@ -128,7 +128,7 @@ const parts = computed<Part[]>(() => [
   ...(blocks("standby").length ? [{ id: "standby" as const, summary: standbyLine.value }] : []),
   ...(saverHere.value ? [{ id: "screensaver" as const, summary: saverLine.value }] : []),
   ...(blocks("navigation").length ? [{ id: "navigation" as const, summary: navigationLine.value }] : []),
-  ...(hasPlayers(doc.document) ? [{ id: "music" as const, summary: musicLine(doc.document) }] : []),
+  ...(screen.value?.music_screen && hasPlayers(doc.document) ? [{ id: "music" as const, summary: musicLine(doc.document) }] : []),
   ...(real.value && boardLine.value ? [{ id: "board" as const, summary: boardLine.value }] : []),
   ...(helpLine.value ? [{ id: "help" as const, summary: helpLine.value }] : []),
 ]);

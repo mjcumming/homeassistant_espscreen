@@ -153,6 +153,13 @@ def chip_of(board):
     return 'ESP32' + ('-' + found[5:].upper() if found[5:] else '')
 
 
+def music_screen(board, pictures):
+    """Whether a board has the music screen: an ESP32-P4 with an RGB panel that draws pictures."""
+    platforms = {platform for path in profiles.chain(profiles.BOARDS[board])
+                 for platform in re.findall(r'(?m)^[ ]+- platform:[ ]*(\w+)', path.read_text())}
+    return pictures and profiles._modules('engine_build').rgb_refill(chip_of(board).replace('-', '').lower(), platforms)
+
+
 def camera_of(values, side):
     """The pixel box of each picture a board draws, on the glass of one orientation.
 
@@ -279,6 +286,9 @@ def shapes():
                  # offer a screen of this board beyond what every board has.
                  'tier': profiles.tier(board),
                  'modules': profiles.modules(board),
+                 # Whether it has the music screen (docs/MUSIC_SCREEN.md): where its wall of covers is copied onto the
+                 # glass past LVGL, by the rule the firmware is built by (engine_build.rgb_refill, window_glass.h).
+                 'music_screen': music_screen(board, 'CAMERA_FULL_W' in values),
                  # What the editor's preview of it leaves undrawn, as hello features (profiles.preview_lacks).
                  'preview_lacks': profiles.preview_lacks(board),
                  # Whether it has a battery (firmware 0.41.0, profiles.battery): the editor offers the top bar's battery

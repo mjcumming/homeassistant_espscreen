@@ -101,6 +101,13 @@ class TheLists(unittest.IsolatedAsyncioTestCase):
         for word in button.LOCALS:
             self.assertIn(f'word == "{word}"', firmware)
 
+    def test_only_a_board_that_scrolls_it_smoothly_has_it(self):
+        # window_glass.h copies the wall onto the glass on a P4 with an RGB panel; every other board keeps the library.
+        shapes = json.loads((ROOT / 'screen_manager/app/boards.json').read_text())
+        self.assertEqual({shape['board'] for shape in shapes.values() if shape['music_screen']}, {'crowpanel5p4'})
+        firmware = (ROOT / 'components/smart_display/music_screen.cpp').read_text()
+        self.assertIn('defined(WINDOW_GLASS) || defined(USE_HOST)', firmware)
+
     def test_the_firmware_holds(self):
         import subprocess
         with tempfile.TemporaryDirectory() as tmp:

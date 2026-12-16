@@ -10,7 +10,9 @@
 #ifdef USE_ESP32
 #include <esp_heap_caps.h>
 #endif
-#if LV_USE_CANVAS && LV_USE_IMAGE
+// Only where the wall moves past LVGL: through it an ESP32-P4 reaches 15 steps a second, and an S3 is slower still. The host
+// build has it as well, for the renders.
+#if LV_USE_CANVAS && LV_USE_IMAGE && (defined(WINDOW_GLASS) || defined(USE_HOST))
 #include <cstring>
 
 namespace music_screen {
@@ -945,7 +947,7 @@ std::string describe() {
          " back=" + centre(back_key) + " pill=" + centre(pill) + " window=" + centre(window) + " play=" + centre(play_key) + " rail=" + all(rail) + " rows=" + all(menu_rows);
 }
 }  // namespace music_screen
-#else   // a board without pictures or without memory for them: no music screen
+#else   // a board without a glass the wall can be copied onto: no music screen
 namespace music_screen {
 void open() {}
 void close() {}

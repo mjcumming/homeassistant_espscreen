@@ -4,6 +4,12 @@ A screen of its own for a Music Assistant library: the lists at the left, a wall
 
 A player's library card shows Home Assistant's media tree a page at a time and 48 items of a folder, by name. A house with 130 playlists never sees most of them there. The music screen shows the whole list, the last played first.
 
+## Which boards have it
+
+A board whose wall of covers moves smoothly: an ESP32-P4 with an RGB panel, today the CrowPanel Advanced 5. There the covers are copied onto the glass past LVGL ("The wall"). Through LVGL the same P4 reaches about 15 steps a second, and a full redraw on an ESP32-S3 takes 50 to 110 ms (SWIPE_PROFILE.md), so those boards keep the player's library, which goes by pages. A P4 with a MIPI-DSI panel has the PPA too, but no copy of this kind yet, and the music screen has not been measured there.
+
+The firmware leaves the screen out where `window_glass.h` has no copy. `boards.json` says `music_screen` for the same boards (`tools/generate_board_shapes.py`), and the editor offers the button and the settings there only.
+
 ## What a finger does
 
 - A tap on a playlist, an album or a radio station plays it in the room at the top. The cover gets a ring and the foot says "Starting" until music plays, or "Did not start".
@@ -44,7 +50,7 @@ LVGL draws every cover and name again for each step of a finger. On an 800 x 480
 
 - At rest, and wherever something lies over the wall, LVGL shows the ring like any picture.
 - Under a finger, on an ESP32-P4 with an RGB panel, the PPA copies the window straight into the panel's frame buffer (`window_glass.h`). Nothing else writes there but LVGL's refresh, on the same loop.
-- On every other board LVGL draws the ring while it moves, too.
+- On a glass turned from how it's mounted LVGL draws the ring while it moves, too.
 
 ### Measured
 

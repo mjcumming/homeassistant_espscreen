@@ -16,16 +16,19 @@ import UiSegmented from "../ui/UiSegmented.vue";
 import UiSelect from "../ui/UiSelect.vue";
 import { useEntitiesStore } from "../../stores/entities";
 import { useInventoryStore } from "../../stores/inventory";
+import { useScreenStore } from "../../stores/screen";
 
 const props = defineProps<{ modelValue?: ButtonPress; which: "tap" | "hold"; pages: [string, string][] }>();
 const emit = defineEmits<{ "update:modelValue": [press: ButtonPress | undefined] }>();
 const entities = useEntitiesStore();
 const inv = useInventoryStore();
+const scr = useScreenStore();
 
 // ---- The kinds, as a person thinks of them ----
 type Kind = "device" | "scene" | "script" | "automation" | "press" | "page" | "back" | "home" | "settings" | "standby" | "music" | "custom" | "none";
 const HOUSE: Kind[] = ["device", "scene", "script", "automation", "press"];
-const SCREEN: Kind[] = ["page", "back", "home", "music", "settings", "standby"];
+// The music only on a board that has the music screen (docs/MUSIC_SCREEN.md).
+const SCREEN = computed<Kind[]>(() => ["page", "back", "home", ...(scr.currentScreen?.music_screen ? ["music" as const] : []), "settings", "standby"]);
 const ICONS: Record<Kind, IconName> = { device: "tune-variant", scene: "auto-fix", script: "play", automation: "flash", press: "gesture-tap",
   page: "view-column-outline", back: "arrow-left", home: "home-outline", settings: "cog-outline", standby: "weather-night", music: "playlist-music", custom: "hammer-wrench", none: "close" };
 // The entities each kind offers. A device is anything with actions of its own that a key would sensibly run.
