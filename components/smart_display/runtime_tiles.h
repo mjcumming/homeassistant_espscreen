@@ -94,6 +94,7 @@ inline Text of(const char *text) { return Text(esphome::StringRef(text)); }
 #include "picture_loader.h"
 #include "tile_picture.h"
 #include "media_card.h"
+#include "media_volume.h"
 #include "media_large.h"
 #include "saver_view.h"
 #include "picture_motion.h"

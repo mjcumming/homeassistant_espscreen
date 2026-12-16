@@ -58,9 +58,9 @@ inline void media_large_style(Widgets &w,const Tile &t){
     if(auto *icon=lv_obj_get_child(k,0))set_color(icon,LV_STYLE_TEXT_COLOR,theme::color(primary?(photo?theme::CAMERA_PAGE:theme::ON_ACCENT):(photo?theme::CAMERA_INK:theme::INK)));
   };
   for(unsigned n=0;n<3;++n)key(8+n,(int)n==w.hand_r,false);
-  key(11,false,true);key(13,false,true);
+  key(11,false,true);key(12,t.muted,true);key(13,false,true);
 }
-// Parts: 0 title, 1 artist, 4 the bar's track, 5 its fill, 8-10 the playback keys, 11 volume down, 13 volume up (the
+// Parts: 0 title, 1 artist, 4 the bar's track, 5 its fill, 8-10 the playback keys, 11 volume down, 12 mute, 13 volume up (the
 // places the media card over a page has them, so media_volume_event finds its tile).
 inline void render_media_large(Widgets &w,const Tile &t,int width,int height){
   using namespace tile_controls;
@@ -86,9 +86,15 @@ inline void render_media_large(Widgets &w,const Tile &t,int width,int height){
   for(int n=0;n<m.keys;++n)if(keys[n].command==MEDIA_PLAY_PAUSE||m.keys==1)m.primary=n;
   m.volume=media_large_volume(t);
   m.stacked=width<ui::mm(media_large::MIN_W_MM)-2*(int)lv_obj_get_style_space_left(w.tile,LV_PART_MAIN);
-  if(m.stacked){  // smaller keys, so the speaker's name keeps its room beside the volume's; a longer one in the tile's own face
-    m.key=ui::px(56);m.gap=ui::px(10);
-    if(text_width(lv_label_get_text(w.title),name_font)>width-2*m.margin-m.icon-(m.volume?2*m.key+m.gap+m.space:0)-m.gap){name_font=w.title_font;m.name_h=lv_font_get_line_height(name_font);}
+  if(m.stacked){
+    // The name shares its line with three keys: they are smaller, the speaker's icon gives way, and a long name takes the
+    // tile's own face. Its second
+    // line is the volume, which no slider shows here; what the player does stands as the headline.
+    m.icon=0;m.mute=m.volume&&(t.supported&feature::MEDIA_VOLUME_MUTE);m.key=ui::px(52);m.tight=ui::px(8);
+    line=!m.volume?std::string():t.muted?std::string(tr(txt::media_muted)):std::isfinite(t.volume)?screen_text::percent((int)std::lround(t.volume*100)):std::string();
+    if(!track)title=media_state_text(t.state);
+    m.line_h=line.empty()?0:lv_font_get_line_height(w.value_font);
+    if(text_width(lv_label_get_text(w.title),name_font)>media_large::layout(m,1,true).name.w){name_font=w.title_font;m.name_h=lv_font_get_line_height(name_font);}
   }
   w.hand_r=m.primary;
   // The title in the board's largest text face that holds it in two lines, else the next one; one too long for the
@@ -104,11 +110,14 @@ inline void render_media_large(Widgets &w,const Tile &t,int width,int height){
     if(need.y<=2*line_h+line_h/2)break;
   }
   m.title_h=lv_font_get_line_height(face);
+  lines=media_large::title_lines(m,lines,!artist.empty());
   const auto l=media_large::layout(m,lines,!artist.empty());
+  set_hidden(w.circle,!m.icon);
   lv_obj_set_size(w.circle,l.icon.w,l.icon.h);lv_obj_set_pos(w.circle,l.icon.x,l.icon.y);
   set_font(w.icon,icon_font);center_icon(w.icon);
   set_font(w.title,name_font);set_text_align(w.title,LV_TEXT_ALIGN_LEFT);
   lv_obj_set_pos(w.title,l.name.x,l.name.y);lv_obj_set_size(w.title,l.name.w,l.name.h);
+  if(m.stacked)label(w.value,line);
   set_font(w.value,w.value_font);set_text_align(w.value,LV_TEXT_ALIGN_LEFT);set_hidden(w.value,line.empty());
   lv_obj_set_pos(w.value,l.line.x,l.line.y);lv_obj_set_size(w.value,l.line.w,std::max(1,l.line.h));
   auto *words=part_label(w,0,face,l.title.x,l.title.y,l.title.w,LV_TEXT_ALIGN_LEFT,title);
@@ -135,8 +144,12 @@ inline void render_media_large(Widgets &w,const Tile &t,int width,int height){
   }
   if(m.volume){
     const bool step=usable&&(!t.muted||(t.supported&feature::MEDIA_VOLUME_MUTE)||(t.supported&(feature::MEDIA_VOLUME_SET|feature::MEDIA_VOLUME_STEP)));
-    media_volume_keys(w.extra,w.parts[11],w.parts[13],l.minus,l.plus,t,step,false,key_font);
+    media_volume_keys(w.extra,w.parts[11],w.parts[13],l.minus,l.plus,t,step,false,key_font,m.mute);
     lv_obj_remove_flag(w.parts[11],LV_OBJ_FLAG_HIDDEN);lv_obj_remove_flag(w.parts[13],LV_OBJ_FLAG_HIDDEN);
+    if(m.mute){
+      w.parts[12]=media_key(w.extra,w.parts[12],l.mute,t.muted?glyph::MUTED:glyph::VOLUME,key_font,false,false,usable,media_volume_event,(void*)MEDIA_KEY_MUTE,LV_EVENT_CLICKED);
+      lv_obj_remove_flag(w.parts[12],LV_OBJ_FLAG_HIDDEN);
+    }
   }
   tile_picture_place(w,t,0,0,0);
 }

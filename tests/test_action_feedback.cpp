@@ -82,6 +82,15 @@ int main() {
   // "It worked" without a state (the value was already there) keeps it until the cap.
   lone.hold_slider(5000,200); lone.begin(5000); lone.answered_at=5400;
   assert(lone.slider_holding(9000)); assert(!lone.slider_holding(13000));
+  // A volume goes by steps of one per cent (media_volume.h): a message that still says the level from before the tap is
+  // no answer, so a second tap counts on from the first; the level asked for ends the hold.
+  runtime_tiles::Tile player;
+  player.entity="media_player.hall"; player.received=true; player.state="playing"; player.volume=0.06f; player.revision=rev("playing");
+  player.hold_slider(1000,0.07f); assert(player.volume==0.07f);
+  player.volume=0.06f; player.slider_reported(1200); assert(player.volume==0.07f);
+  player.hold_slider(1300,0.08f);
+  player.volume=0.07f; player.slider_reported(1400); assert(player.volume==0.08f);
+  player.volume=0.08f; player.slider_reported(1600); assert(player.volume==0.08f); assert(!std::isfinite(player.slider_sent));
   // A slider on an off light: the light goes on through a wish (docs/OPTIMISTIC.md), which keeps "on" in front while
   // the hold keeps the value; without a wait of the tile's own the hold lasts the wait.
   runtime_tiles::Tile dark;

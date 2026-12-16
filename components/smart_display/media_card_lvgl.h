@@ -236,11 +236,28 @@ constexpr uint32_t MEDIA_FACE_WAIT_MS=8000,MEDIA_FACE_HOLD_MS=3000;
 constexpr uint32_t MEDIA_MUTE_HOLD_MS=1500;
 inline uint32_t media_hold_at=0;    // when the finger came down on volume down; 0 once this hold has muted
 inline bool media_hold_muted=false; // the hold muted: its own release is no step
+// Taps and holds where the mute has a key of its own (a cover tile standing up, media_large.h): a key held down goes on
+// stepping, and volume down never mutes.
+constexpr intptr_t MEDIA_KEY_UP=1,MEDIA_KEY_CARD=2,MEDIA_KEY_HOLDS=4,MEDIA_KEY_MUTE=8;
+inline uint32_t media_step_at=0;    // when a held key last stepped, 0 before its first
+// One step of the volume (media_volume.h): the level itself goes out, and stands on the tile at once until the player
+// reports it, so a series of taps adds up. A player that cannot be set to a level steps by its own.
+inline void media_volume_step(Tile &t,bool up){
+  if(!(t.supported&tile_controls::feature::MEDIA_VOLUME_SET)||!std::isfinite(t.volume)){
+    step_action(up?"media_player.volume_up":"media_player.volume_down",media_entity(t));return;
+  }
+  const int from=(int)std::lround(std::clamp(t.volume,0.0f,1.0f)*100),to=media_volume::step(from,up);
+  if(to==from)return;
+  char level[8];snprintf(level,sizeof(level),"%d.%02d",to/100,to%100);
+  step_action("media_player.volume_set",media_entity(t),"volume_level",level);
+  t.hold_slider(esphome::millis(),to/100.0f);
+  for(size_t i=0;i<model.count;++i)if(&model.tiles[i]==&t)refresh_tile(i,redraw_log::TileWhy::wish);
+}
 // The tile the key belongs to: the open card's, or the tile over the whole page whose part the key is (asked of the
 // key itself, never of a slot handed to LVGL: kept pages swap whole Widgets).
 inline Tile *media_volume_tile(lv_obj_t *key,bool card){
   if(card)return detail_index<model.count?&model.tiles[detail_index]:nullptr;
-  for(auto &w:widgets)if((w.extra_mode=="media"||w.extra_mode=="media_large")&&key&&(w.parts[11]==key||w.parts[13]==key))return w.index<model.count?&model.tiles[w.index]:nullptr;
+  for(auto &w:widgets)if((w.extra_mode=="media"||w.extra_mode=="media_large")&&key&&(w.parts[11]==key||w.parts[13]==key||(w.extra_mode=="media_large"&&w.parts[12]==key)))return w.index<model.count?&model.tiles[w.index]:nullptr;
   return nullptr;
 }
 // Muted or not shows at once on the card and the tiles (docs/OPTIMISTIC.md).
@@ -250,14 +267,26 @@ inline void media_mute(Tile &t,bool muted){
 }
 inline void media_volume_event(lv_event_t *e){
   const intptr_t tag=(intptr_t)lv_event_get_user_data(e);
-  const bool up=tag&1,card=tag&2;
+  const bool up=tag&MEDIA_KEY_UP,card=tag&MEDIA_KEY_CARD;
   const auto code=lv_event_get_code(e);
   const uint32_t now=esphome::millis();
   auto *key=lv_event_get_current_target_obj(e);
   if(!enabled||!fresh()||lv_obj_has_state(key,LV_STATE_DISABLED))return;
   Tile *t=media_volume_tile(key,card);
   if(!t||!t->available())return;
-  if(code==LV_EVENT_PRESSED){media_hold_at=now?now:1;media_hold_muted=false;return;}
+  if(code==LV_EVENT_PRESSED){media_hold_at=now?now:1;media_hold_muted=false;media_step_at=0;return;}
+  if(tag&MEDIA_KEY_MUTE){
+    if(code==LV_EVENT_CLICKED&&screen_input::touch_guard.accept_repeat(now,722))media_mute(*t,!t->muted);
+    return;
+  }
+  if(tag&MEDIA_KEY_HOLDS){
+    if(code==LV_EVENT_PRESSING)return;
+    if(code==LV_EVENT_LONG_PRESSED_REPEAT){
+      if(t->muted||(media_step_at&&now-media_step_at<media_volume::HOLD_STEP_MS))return;
+      media_step_at=now?now:1;media_volume_step(*t,up);return;
+    }
+    if(media_step_at){media_step_at=0;return;}  // the finger leaves a key that stepped while it was held
+  }
   if(code==LV_EVENT_PRESSING){
     if(!media_hold_at||now-media_hold_at<MEDIA_MUTE_HOLD_MS||t->muted||!(t->supported&tile_controls::feature::MEDIA_VOLUME_MUTE))return;
     media_hold_at=0;media_hold_muted=true;
@@ -267,7 +296,7 @@ inline void media_volume_event(lv_event_t *e){
   if(media_hold_muted){media_hold_muted=false;return;}
   if(!screen_input::touch_guard.accept_repeat(now,720+up))return;
   if(t->muted){media_mute(*t,false);return;}
-  step_action(up?"media_player.volume_up":"media_player.volume_down",media_entity(*t));
+  media_volume_step(*t,up);
 }
 // The card's volume row paints itself (docs/CARD_PARTS.md): volume down shows the muted speaker while muted, and the
 // slider's fill goes faint; its track is the ink a little into the card's colour.
@@ -281,16 +310,19 @@ inline void media_volume_paint(lv_obj_t *slider,const Tile &t,const CardPart &){
 }
 // Volume down and volume up, a tile's two kept across redraws (`minus`, `plus`; null: made anew).
 inline void media_volume_keys(lv_obj_t *parent,lv_obj_t *&minus,lv_obj_t *&plus,const media_card::Rect &minus_at,const media_card::Rect &plus_at,
-                              const Tile &t,bool step,bool card,const lv_font_t *font){
+                              const Tile &t,bool step,bool card,const lv_font_t *font,bool holds=false){
   using namespace tile_controls;
-  const intptr_t tag=card?2:0;
-  const bool fresh_minus=!minus;
-  minus=media_key(parent,minus,minus_at,t.muted?glyph::MUTED:glyph::MINUS,font,false,false,step,media_volume_event,(void*)tag,LV_EVENT_CLICKED);
+  const intptr_t tag=(card?MEDIA_KEY_CARD:0)|(holds?MEDIA_KEY_HOLDS:0);
+  const bool fresh_minus=!minus,fresh_plus=!plus;
+  minus=media_key(parent,minus,minus_at,t.muted&&!holds?glyph::MUTED:glyph::MINUS,font,false,false,step,media_volume_event,(void*)tag,LV_EVENT_CLICKED);
   if(fresh_minus){
     lv_obj_add_event_cb(minus,media_volume_event,LV_EVENT_PRESSED,(void*)tag);
     lv_obj_add_event_cb(minus,media_volume_event,LV_EVENT_PRESSING,(void*)tag);
   }
-  plus=media_key(parent,plus,plus_at,glyph::PLUS,font,false,false,step,media_volume_event,(void*)(tag|1),LV_EVENT_CLICKED);
+  plus=media_key(parent,plus,plus_at,glyph::PLUS,font,false,false,step,media_volume_event,(void*)(tag|MEDIA_KEY_UP),LV_EVENT_CLICKED);
+  if(!holds)return;
+  if(fresh_minus)lv_obj_add_event_cb(minus,media_volume_event,LV_EVENT_LONG_PRESSED_REPEAT,(void*)tag);
+  if(fresh_plus)for(auto code:{LV_EVENT_PRESSED,LV_EVENT_LONG_PRESSED_REPEAT})lv_obj_add_event_cb(plus,media_volume_event,code,(void*)(tag|MEDIA_KEY_UP));
 }
 // Volume down, the slider and volume up. `parts` keeps a tile's three across redraws (nullptr: the card makes them
 // anew); on the card (`card`) they stand on its colour, a tile keeps the keys' own colours.

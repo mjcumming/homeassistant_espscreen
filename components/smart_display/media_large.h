@@ -23,11 +23,7 @@ constexpr int MIN_W_MM = 100, MIN_H_MM = 55;
 // there they stand under one another (Metrics::stacked).
 constexpr int STACKED_MIN_MM = 55;
 inline bool stacked(int card_w, int card_h, int min_w, int min_stacked) {
-#ifdef MEDIA_UPRIGHT
   return card_w < min_w && card_w >= min_stacked && card_h >= min_stacked && card_h * 10 >= card_w * 9;
-#else
-  return false;
-#endif
 }
 inline bool shown(int card_w, int card_h, int min_w, int min_h, int min_stacked = 1 << 30) {
   return (card_w >= min_w && card_h >= min_h) || stacked(card_w, card_h, min_w, min_stacked);
@@ -45,9 +41,11 @@ struct Metrics {
   int keys = 0, primary = -1;        // how many playback keys, and which is the play key
   bool volume = false;               // the two volume keys
   bool stacked = false;              // the words over the bar, the keys under it in the middle
+  bool mute = false;                 // a mute key beside the volume's two
+  int tight = 0;                     // between the volume's keys, 0 for `gap`
 };
 struct Layout {
-  Rect icon, name, line, title, artist, bar, minus, plus;
+  Rect icon, name, line, title, artist, bar, minus, plus, mute;
   Rect keys[3];
   int words_w = 0;                   // the room a title has beside the keys
 };
@@ -79,15 +77,22 @@ inline Layout layout(const Metrics &m, int lines, bool artist) {
   int head_w = w;
   if (m.volume) {
     l.plus = {x + w - m.key, top, m.key, m.key};
-    l.minus = {l.plus.x - m.gap - m.key, top, m.key, m.key};
-    head_w = l.minus.x - m.space - x;
+    const int between = m.tight ? m.tight : m.gap;
+    l.minus = {l.plus.x - between - m.key, top, m.key, m.key};
+    if (m.mute) l.mute = {l.minus.x - between - m.key, top, m.key, m.key};
+    head_w = (m.mute ? l.mute : l.minus).x - m.space - x;
   }
   // The speaker's icon and name on one line; beside the volume keys in their middle.
   const int lines_h = m.name_h + m.line_h, head = std::max({m.icon, lines_h, m.volume ? m.key : 0});
   l.icon = {x, top + (head - m.icon) / 2, m.icon, m.icon};
-  const int name_x = x + m.icon + m.gap / 2;
+  const int name_x = m.icon ? x + m.icon + m.gap / 2 : x;
   l.name = {name_x, top + (head - lines_h) / 2, std::max(1, x + head_w - name_x), m.name_h};
   l.line = {name_x, l.name.bottom(), l.name.w, m.line_h};
   return l;
+}
+// The lines a title of `lines` gets: one where the second would run into the head (a card standing up that is not high).
+inline int title_lines(const Metrics &m, int lines, bool artist) {
+  const Layout l = layout(m, lines, artist);
+  return lines > 1 && m.stacked && l.title.y < std::max({l.line.bottom(), l.minus.bottom(), l.name.bottom()}) + m.gap / 2 ? 1 : lines;
 }
 }  // namespace media_large

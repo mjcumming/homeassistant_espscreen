@@ -782,7 +782,7 @@ struct Tile {
     auto d = domain();
     return d == "light" ? &brightness : d == "fan" ? &percentage : d == "media_player" ? &volume : nullptr;
   }
-  // Holding a slider: from the send until Home Assistant reports a value within 3 % of it, reports the entity off or
+  // Holding a slider: from the send until Home Assistant reports a value within 3 % of it (a volume: the level itself), reports the entity off or
   // unavailable, refuses, or reports once and then stays quiet for SLIDER_SETTLE (a fan that only knows 33/66/100
   // took the nearest step). A hold never outlives SLIDER_HOLD_CAP, and with no report at all it ends with the wait.
   static constexpr uint32_t SLIDER_HOLD_CAP = 8000, SLIDER_SETTLE = 1500;
@@ -806,7 +806,9 @@ struct Tile {
     float real = *field;
     bool moved = !std::isfinite(slider_real) ? std::isfinite(real) : std::isfinite(real) && std::fabs(real - slider_real) > 0.5f * slider_span() / 100;
     slider_real = real;
-    bool reached = std::isfinite(real) && std::fabs(real - slider_sent) <= 3 * slider_span() / 100;
+    // A volume goes by steps of one per cent (media_volume.h): its old level is no answer to the new one.
+    const float near = domain() == "media_player" ? 0.6f : 3;
+    bool reached = std::isfinite(real) && std::fabs(real - slider_sent) <= near * slider_span() / 100;
     bool off = !slider_active();
     if (reached || off || refused_at) { slider_sent = NAN; return; }
     if (moved) slider_state_at = std::max<uint32_t>(1, now);
