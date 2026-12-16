@@ -93,6 +93,22 @@ inline lv_obj_t *media_key(lv_obj_t *parent,lv_obj_t *existing,const media_card:
   if(enabled)lv_obj_remove_state(key,LV_STATE_DISABLED);else lv_obj_add_state(key,LV_STATE_DISABLED);
   return key;
 }
+// A finger lands low on a small key, the more so on a glass it looks down on: taps on the keys of an upright 5-inch came
+// down 4 to 33 pixels under their middle (2026-12-16). Such a key takes taps `below` under it and `beside` it, never
+// its neighbour's.
+inline void media_key_reach(lv_obj_t *key,int beside,int below){
+  if(!key)return;
+  lv_obj_set_user_data(key,(void*)(intptr_t)((beside<<16)|below));
+  if(lv_obj_has_flag(key,LV_OBJ_FLAG_ADV_HITTEST))return;
+  lv_obj_add_flag(key,LV_OBJ_FLAG_ADV_HITTEST);
+  lv_obj_add_event_cb(key,[](lv_event_t *e){
+    auto *k=lv_event_get_current_target_obj(e);auto *info=lv_event_get_hit_test_info(e);
+    const intptr_t reach=(intptr_t)lv_obj_get_user_data(k);const int side=(int)(reach>>16),under=(int)(reach&0xFFFF);
+    lv_area_t a;lv_obj_get_coords(k,&a);
+    info->res=info->point->x>=a.x1-side&&info->point->x<=a.x2+side&&info->point->y>=a.y1-side&&info->point->y<=a.y2+under;
+  },LV_EVENT_HIT_TEST,nullptr);
+  lv_obj_set_ext_click_area(key,std::max(beside,below));
+}
 // The volume slider: the media colour on a pale track, a round white knob, the range every card slider has.
 inline lv_obj_t *media_slider(lv_obj_t *parent,lv_obj_t *existing,const media_card::Rect &r,const Tile &t,bool large,bool enabled,void *user){
   auto *s=existing;

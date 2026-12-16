@@ -151,6 +151,11 @@ inline void render_media_large(Widgets &w,const Tile &t,int width,int height){
       lv_obj_remove_flag(w.parts[12],LV_OBJ_FLAG_HIDDEN);
     }
   }
+  if(m.stacked){
+    const int below=ui::px(22);
+    for(unsigned i:{11u,12u,13u})media_key_reach(w.parts[i],m.tight/2,below);
+    for(unsigned i:{8u,9u,10u})media_key_reach(w.parts[i],m.gap/2,below);
+  }
   tile_picture_place(w,t,0,0,0);
 }
 }  // namespace runtime_tiles

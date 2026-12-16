@@ -13,7 +13,8 @@
 namespace window_glass {
 #if defined(RGB_REFILL_P4) && defined(PICTURE_ENGINE_P4) && defined(SCREEN_PICTURES)
 bool ready();
-// `h` lines of the picture `pixels` (w x rows, RGB565 as LVGL draws it), from its line `from`, to x, y of the glass.
+// `h` lines of the picture `pixels` (w x rows, RGB565 as LVGL draws it), from its line `from`, to x, y of the screen as
+// LVGL lays it out; on a glass that hangs turned they are turned on the way (glass::on_panel).
 // False when nothing was copied.
 bool copy(const uint16_t *pixels, int w, int rows, int from, int h, int x, int y);
 #else

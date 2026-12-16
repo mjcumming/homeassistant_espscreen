@@ -33,13 +33,17 @@ static void made(esp_lcd_panel_handle_t handle, const esp_lcd_rgb_panel_config_t
   height = static_cast<int>(config.timings.v_res);
 }
 bool ready() {
-  if (!panel || glass::turn() != 0) return false;  // a turned glass is LVGL's
+  if (!panel) return false;
   if (!buffer && esp_lcd_rgb_panel_get_frame_buffer(panel, 1, &buffer) != ESP_OK) buffer = nullptr;
   if (!client) client = picture_engine::client();
   return buffer && client;
 }
 bool copy(const uint16_t *pixels, int w, int rows, int from, int h, int x, int y) {
-  if (!ready() || x < 0 || y < 0 || from < 0 || h <= 0 || x + w > width || y + h > height || from + h > rows) return false;
+  if (!ready() || from < 0 || w <= 0 || h <= 0 || from + h > rows) return false;
+  // A glass that hangs turned: the engine turns the lines on their way, as LVGL's own flushes are turned.
+  const int turn = glass::turn();
+  const glass::Rect at = glass::on_panel({x, y, w, h}, turn, width, height);
+  if (at.x < 0 || at.y < 0 || at.x + at.w > width || at.y + at.h > height) return false;
   picture_engine::Block b;
   b.in = pixels;
   b.in_w = b.bw = w;
@@ -50,8 +54,9 @@ bool copy(const uint16_t *pixels, int w, int rows, int from, int h, int x, int y
   b.out_size = static_cast<size_t>(width) * height * 2;
   b.out_w = width;
   b.out_h = height;
-  b.x = x;
-  b.y = y;
+  b.x = at.x;
+  b.y = at.y;
+  b.turn = turn;
 #ifdef LV_COLOR_16_SWAP
   b.swap = LV_COLOR_16_SWAP;
 #else

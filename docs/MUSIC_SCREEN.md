@@ -57,7 +57,8 @@ LVGL draws every cover and name again for each step of a finger. On an 800 x 480
 
 - At rest, and wherever something lies over the wall, LVGL shows the ring like any picture.
 - Under a finger, on an ESP32-P4 with an RGB panel, the PPA copies the window straight into the panel's frame buffer (`window_glass.h`). Nothing else writes there but LVGL's refresh, on the same loop.
-- On a MIPI-DSI panel, or a glass turned from how it's mounted, LVGL draws the ring while it moves, too.
+- On a glass that hangs turned, the PPA turns the window on the way, to the place LVGL's own drawing has.
+- On a MIPI-DSI panel LVGL draws the ring while it moves, too.
 
 The ring holds the window and twice as much again. The covers of those rows are asked for too, the window's first. On a wall that runs fast, the screen asks for the covers where it will stop, which is known as soon as the finger lets go. Nothing is fetched while a finger drags fast.
 
@@ -79,7 +80,7 @@ The screen logs one such line after each movement.
 
 - Search.
 - Music from anything but Music Assistant.
-- Direct copies on a MIPI-DSI panel or on a glass turned from how it's mounted: those go through LVGL.
+- Direct copies on a MIPI-DSI panel: those go through LVGL.
 
 ## Where it is
 
