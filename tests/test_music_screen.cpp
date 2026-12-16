@@ -83,6 +83,12 @@ int main() {
   Slide a, b; a.end = b.end = 100000; a.speed = b.speed = 1.5f;
   while (a.run(16)) {} while (b.run(40)) {}
   assert(std::fabs(a.pos - b.pos) < a.pos * 0.06f);
+  // Where it will stop is known while it runs, so the covers there can be asked for.
+  for (float speed : {0.6f, 2.0f, 4.0f, -3.0f}) {
+    Slide s; s.end = 100000; s.pos = 50000; s.speed = speed;
+    const int said = s.rest(); while (s.run(16)) {} assert(std::abs(s.pos - said) < 12);
+    s.speed = 500; assert(s.rest() == s.end); s.held = true; assert(s.rest() == static_cast<int>(s.pos));
+  }
   // A finger that rests before it leaves does not throw the wall.
   Slide rest; rest.end = 1000; rest.press(); rest.drag(-40, 16); for (int i = 0; i < 8; ++i) rest.drag(0, 16);
   rest.release(); const float stood = rest.pos; while (rest.run(16)) {} assert(rest.pos - stood < 3);

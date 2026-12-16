@@ -108,7 +108,7 @@
    "cover_window",
    "saver_menu"
   ],
-  "music_screen": false,
+  "music_screen": true,
   "orientations": {
    "landscape": {
     "camera": {
@@ -1158,7 +1158,7 @@
    "cover_window",
    "saver_menu"
   ],
-  "music_screen": false,
+  "music_screen": true,
   "orientations": {
    "landscape": {
     "camera": {
@@ -1353,7 +1353,7 @@
    "cover_window",
    "saver_menu"
   ],
-  "music_screen": false,
+  "music_screen": true,
   "orientations": {
    "landscape": {
     "camera": {
@@ -1705,7 +1705,7 @@
    "cover_window",
    "saver_menu"
   ],
-  "music_screen": false,
+  "music_screen": true,
   "orientations": {
    "landscape": {
     "camera": {
@@ -1900,7 +1900,7 @@
    "cover_window",
    "saver_menu"
   ],
-  "music_screen": false,
+  "music_screen": true,
   "orientations": {
    "landscape": {
     "camera": {
@@ -2095,7 +2095,7 @@
    "cover_window",
    "saver_menu"
   ],
-  "music_screen": false,
+  "music_screen": true,
   "orientations": {
    "landscape": {
     "camera": {
@@ -2290,7 +2290,7 @@
    "cover_window",
    "saver_menu"
   ],
-  "music_screen": false,
+  "music_screen": true,
   "orientations": {
    "landscape": {
     "camera": {
@@ -2644,7 +2644,7 @@
    "cover_window",
    "saver_menu"
   ],
-  "music_screen": false,
+  "music_screen": true,
   "orientations": {
    "landscape": {
     "camera": {
@@ -3501,7 +3501,7 @@
    "cover_window",
    "saver_menu"
   ],
-  "music_screen": false,
+  "music_screen": true,
   "orientations": {
    "landscape": {
     "camera": {
@@ -3696,7 +3696,7 @@
    "cover_window",
    "saver_menu"
   ],
-  "music_screen": false,
+  "music_screen": true,
   "orientations": {
    "landscape": {
     "camera": {
@@ -3891,7 +3891,7 @@
    "cover_window",
    "saver_menu"
   ],
-  "music_screen": false,
+  "music_screen": true,
   "orientations": {
    "landscape": {
     "camera": {
@@ -5331,7 +5331,7 @@
    "cover_window",
    "saver_menu"
   ],
-  "music_screen": false,
+  "music_screen": true,
   "orientations": {
    "landscape": {
     "camera": {
@@ -5526,7 +5526,7 @@
    "cover_window",
    "saver_menu"
   ],
-  "music_screen": false,
+  "music_screen": true,
   "orientations": {
    "landscape": {
     "camera": {
@@ -5721,7 +5721,7 @@
    "cover_window",
    "saver_menu"
   ],
-  "music_screen": false,
+  "music_screen": true,
   "orientations": {
    "landscape": {
     "camera": {
@@ -6071,7 +6071,7 @@
    "cover_window",
    "saver_menu"
   ],
-  "music_screen": false,
+  "music_screen": true,
   "orientations": {
    "landscape": {
     "camera": {
@@ -7121,7 +7121,7 @@
    "cover_window",
    "saver_menu"
   ],
-  "music_screen": false,
+  "music_screen": true,
   "orientations": {
    "landscape": {
     "camera": {
@@ -7316,7 +7316,7 @@
    "cover_window",
    "saver_menu"
   ],
-  "music_screen": false,
+  "music_screen": true,
   "orientations": {
    "landscape": {
     "camera": {
@@ -7668,7 +7668,7 @@
    "cover_window",
    "saver_menu"
   ],
-  "music_screen": false,
+  "music_screen": true,
   "orientations": {
    "landscape": {
     "camera": {
@@ -7863,7 +7863,7 @@
    "cover_window",
    "saver_menu"
   ],
-  "music_screen": false,
+  "music_screen": true,
   "orientations": {
    "landscape": {
     "camera": {
@@ -8058,7 +8058,7 @@
    "cover_window",
    "saver_menu"
   ],
-  "music_screen": false,
+  "music_screen": true,
   "orientations": {
    "landscape": {
     "camera": {
@@ -8253,7 +8253,7 @@
    "cover_window",
    "saver_menu"
   ],
-  "music_screen": false,
+  "music_screen": true,
   "orientations": {
    "landscape": {
     "camera": {
@@ -8603,7 +8603,7 @@
    "cover_window",
    "saver_menu"
   ],
-  "music_screen": false,
+  "music_screen": true,
   "orientations": {
    "landscape": {
     "camera": {
@@ -9653,7 +9653,7 @@
    "cover_window",
    "saver_menu"
   ],
-  "music_screen": false,
+  "music_screen": true,
   "orientations": {
    "landscape": {
     "camera": {
@@ -9848,7 +9848,7 @@
    "cover_window",
    "saver_menu"
   ],
-  "music_screen": false,
+  "music_screen": true,
   "orientations": {
    "landscape": {
     "camera": {
@@ -10200,7 +10200,7 @@
    "cover_window",
    "saver_menu"
   ],
-  "music_screen": false,
+  "music_screen": true,
   "orientations": {
    "landscape": {
     "camera": {
@@ -10395,7 +10395,7 @@
    "cover_window",
    "saver_menu"
   ],
-  "music_screen": false,
+  "music_screen": true,
   "orientations": {
    "landscape": {
     "camera": {
@@ -10590,7 +10590,7 @@
    "cover_window",
    "saver_menu"
   ],
-  "music_screen": false,
+  "music_screen": true,
   "orientations": {
    "landscape": {
     "camera": {
@@ -10785,7 +10785,7 @@
    "cover_window",
    "saver_menu"
   ],
-  "music_screen": false,
+  "music_screen": true,
   "orientations": {
    "landscape": {
     "camera": {
@@ -11139,7 +11139,7 @@
    "cover_window",
    "saver_menu"
   ],
-  "music_screen": false,
+  "music_screen": true,
   "orientations": {
    "landscape": {
     "camera": {
@@ -11996,7 +11996,7 @@
    "cover_window",
    "saver_menu"
   ],
-  "music_screen": false,
+  "music_screen": true,
   "orientations": {
    "landscape": {
     "camera": {
@@ -12191,7 +12191,7 @@
    "cover_window",
    "saver_menu"
   ],
-  "music_screen": false,
+  "music_screen": true,
   "orientations": {
    "landscape": {
     "camera": {
@@ -12386,7 +12386,7 @@
    "cover_window",
    "saver_menu"
   ],
-  "music_screen": false,
+  "music_screen": true,
   "orientations": {
    "landscape": {
     "camera": {
@@ -13826,7 +13826,7 @@
    "cover_window",
    "saver_menu"
   ],
-  "music_screen": false,
+  "music_screen": true,
   "orientations": {
    "landscape": {
     "camera": {
@@ -14021,7 +14021,7 @@
    "cover_window",
    "saver_menu"
   ],
-  "music_screen": false,
+  "music_screen": true,
   "orientations": {
    "landscape": {
     "camera": {
@@ -14216,7 +14216,7 @@
    "cover_window",
    "saver_menu"
   ],
-  "music_screen": false,
+  "music_screen": true,
   "orientations": {
    "landscape": {
     "camera": {
@@ -14570,7 +14570,7 @@
    "cover_window",
    "saver_menu"
   ],
-  "music_screen": false,
+  "music_screen": true,
   "orientations": {
    "landscape": {
     "camera": {
@@ -15427,7 +15427,7 @@
    "cover_window",
    "saver_menu"
   ],
-  "music_screen": false,
+  "music_screen": true,
   "orientations": {
    "landscape": {
     "camera": {
@@ -15622,7 +15622,7 @@
    "cover_window",
    "saver_menu"
   ],
-  "music_screen": false,
+  "music_screen": true,
   "orientations": {
    "landscape": {
     "camera": {
@@ -15817,7 +15817,7 @@
    "cover_window",
    "saver_menu"
   ],
-  "music_screen": false,
+  "music_screen": true,
   "orientations": {
    "landscape": {
     "camera": {
@@ -17257,7 +17257,7 @@
    "cover_window",
    "saver_menu"
   ],
-  "music_screen": false,
+  "music_screen": true,
   "orientations": {
    "landscape": {
     "camera": {
@@ -17452,7 +17452,7 @@
    "cover_window",
    "saver_menu"
   ],
-  "music_screen": false,
+  "music_screen": true,
   "orientations": {
    "landscape": {
     "camera": {
@@ -17647,7 +17647,7 @@
    "cover_window",
    "saver_menu"
   ],
-  "music_screen": false,
+  "music_screen": true,
   "orientations": {
    "landscape": {
     "camera": {

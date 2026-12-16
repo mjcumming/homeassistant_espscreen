@@ -124,12 +124,11 @@ def hotspot(board):
     return flash_mb(board) > 4
 
 
-def _modules(name='modules'):
-    """components/smart_display/modules.py, the firmware's own table of tiers and modules, read where it lives; or
-    another of its files that is free of ESPHome, by `name`."""
+def _modules():
+    """components/smart_display/modules.py, the firmware's own table of tiers and modules, read where it lives."""
     import importlib.util
-    path = Path(__file__).resolve().parents[1] / 'components' / 'smart_display' / f'{name}.py'
-    spec = importlib.util.spec_from_file_location(f'smart_display_{name}', path)
+    path = Path(__file__).resolve().parents[1] / 'components' / 'smart_display' / 'modules.py'
+    spec = importlib.util.spec_from_file_location('smart_display_modules', path)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module

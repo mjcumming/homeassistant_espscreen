@@ -101,12 +101,39 @@ class TheLists(unittest.IsolatedAsyncioTestCase):
         for word in button.LOCALS:
             self.assertIn(f'word == "{word}"', firmware)
 
-    def test_only_a_board_that_scrolls_it_smoothly_has_it(self):
-        # window_glass.h copies the wall onto the glass on a P4 with an RGB panel; every other board keeps the library.
-        shapes = json.loads((ROOT / 'screen_manager/app/boards.json').read_text())
-        self.assertEqual({shape['board'] for shape in shapes.values() if shape['music_screen']}, {'crowpanel5p4'})
+    def test_favorites_are_the_hearts_without_the_songs(self):
+        hearts = {'playlist': [('playlist', 'Yacht Rock')], 'artist': [('artist', 'Eagles')], 'album': [], 'radio': [('radio', 'KBIA')]}
+        asked = []
+
+        async def ma(domain, service, data):
+            asked.append(data)
+            return {'items': [{'media_type': kind, 'uri': f'library://{kind}/1', 'name': name} for kind, name in hearts[data['media_type']]]}
+        items, more = asyncio.run(music_screen.read(ma, ENTRY, 'favorite', 'last_played_desc', 0))
+        self.assertEqual(([item['title'] for item in items], more), (['Yacht Rock', 'Eagles', 'KBIA'], False))
+        self.assertTrue(all(item['play'] for item in items) and all(data['favorite'] for data in asked))
+        self.assertNotIn('track', [data['media_type'] for data in asked])
+        # The rest of a list that took more than one message.
+        self.assertEqual([item['title'] for item in asyncio.run(music_screen.read(ma, ENTRY, 'favorite', 'last_played_desc', 2))[0]], ['KBIA'])
+
+    def test_a_favorite_artist_plays_as_radio(self):
+        calls = []
+
+        class HA:
+            states = {PLAYER: {'state': 'playing'}}
+
+            async def call_service(self, *call):
+                calls.append(call)
+        item = {'id': 'library://artist/1', 'type': 'artist', 'title': 'Eagles'}
+        self.assertTrue(asyncio.run(music_screen.play(HA(), {'entity': PLAYER}, [], item, None)))
+        self.assertEqual([(call[:2], call[2]['radio_mode']) for call in calls], [(('music_assistant', 'play_media'), True)])
+
+    def test_only_a_p4_has_it(self):
+        # An S3 is too slow to move the wall: it keeps the player's library, in the firmware and in the editor.
+        shapes = json.loads((ROOT / 'screen_manager/app/boards.json').read_text()).values()
+        self.assertEqual({shape['board'] for shape in shapes if shape['music_screen']},
+                         {shape['board'] for shape in shapes if shape['chip'] == 'ESP32-P4'})
         firmware = (ROOT / 'components/smart_display/music_screen.cpp').read_text()
-        self.assertIn('defined(WINDOW_GLASS) || defined(USE_HOST)', firmware)
+        self.assertIn('(defined(PICTURE_ENGINE_P4) || defined(USE_HOST))', firmware)
 
     def test_the_firmware_holds(self):
         import subprocess

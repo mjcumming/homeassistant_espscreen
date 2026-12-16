@@ -12,7 +12,6 @@
 
 namespace window_glass {
 #if defined(RGB_REFILL_P4) && defined(PICTURE_ENGINE_P4) && defined(SCREEN_PICTURES)
-#define WINDOW_GLASS  // a board whose glass takes the copy: the only ones with the music screen
 bool ready();
 // `h` lines of the picture `pixels` (w x rows, RGB565 as LVGL draws it), from its line `from`, to x, y of the glass.
 // False when nothing was copied.

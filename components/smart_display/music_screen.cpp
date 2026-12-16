@@ -10,9 +10,9 @@
 #ifdef USE_ESP32
 #include <esp_heap_caps.h>
 #endif
-// Only where the wall moves past LVGL: through it an ESP32-P4 reaches 15 steps a second, and an S3 is slower still. The host
-// build has it as well, for the renders.
-#if LV_USE_CANVAS && LV_USE_IMAGE && (defined(WINDOW_GLASS) || defined(USE_HOST))
+// Only on an ESP32-P4: an S3 is too slow to move the wall (docs/MUSIC_SCREEN.md). The host build has it as well, for the
+// renders.
+#if LV_USE_CANVAS && LV_USE_IMAGE && (defined(PICTURE_ENGINE_P4) || defined(USE_HOST))
 #include <cstring>
 
 namespace music_screen {
@@ -27,7 +27,7 @@ constexpr uint32_t LOOK_MS = 120;        // how often the foot, the covers and t
 constexpr uint32_t ASK_AGAIN_MS = 8000;  // a part that does not come is asked for again, ASK_TRIES times
 constexpr uint8_t ASK_TRIES = 3;
 constexpr int STRIP_ROWS = 2;            // the rows of covers the app sends as one picture
-constexpr float CALM = 0.5f;             // pixels a millisecond: a wall that runs faster asks for no covers on its way
+constexpr float CALM = 0.5f;             // pixels a millisecond: a wall that runs faster asks for the covers where it will stop, not for those on its way
 
 // ---- what outlives the screen: the next time it opens as it was left ----
 static Setup setup;
@@ -308,29 +308,32 @@ static void dress(int s, const picture_question::Question &q, const lv_image_dsc
     slot.art |= 1u << column;
   }
 }
-// The next strip that misses covers: what the window shows first, then the rows drawn ahead. What the store kept of an
-// earlier look goes in at once.
+// The next strip that misses covers: what the window shows first, then the rows drawn ahead. On a wall that runs fast,
+// what the window will show where it stops: those rows may not be drawn yet, and find their covers in the store. What the
+// store kept of an earlier look goes in at once.
 static void choose_strip() {
   covers_due = false;
   strip = -1;
   if (!ring || list.items.empty() || !rt::camera_supported()) return;
-  const int first = wall.first(shown), last = wall.last(shown), rows = wall.rows(list.items.size());
+  const bool fast = std::fabs(slide.speed) >= CALM;
+  if (fast && (slide.held || !rt::pictures_kept())) return;
+  const int at = fast ? slide.rest() : shown, first = wall.first(at), last = wall.last(at), rows = wall.rows(list.items.size());
   bool changed = false;
   auto look = [&](int row) {
-    if (row < 0 || row >= rows || dressed(row)) return false;
+    if (row < 0 || row >= rows || (held(row) ? dressed(row) : !fast)) return false;
     const int s = row / STRIP_ROWS;
     if (std::any_of(missed.begin(), missed.end(), [&](const auto &m) { return m.first == s; })) return false;
     picture_question::Question q;
     std::string key;
     ask_strip(s, q, key);
-    if (const auto *kept = rt::picture_of(key)) { dress(s, q, kept); changed = true; if (dressed(row)) return false; }
+    if (const auto *kept = rt::picture_of(key)) { dress(s, q, kept); changed = held(row) || changed; if (dressed(row)) return false; }
     strip = s;
     strip_key = std::move(key);
     strip_question = std::move(q);
     return true;
   };
   for (int row = first; row <= last && strip < 0; ++row) look(row);
-  for (int n = 1; n <= wall.slots && strip < 0; ++n) if (!look(last + n)) look(first - n);
+  for (int n = 1; n <= wall.slots && strip < 0 && !fast; ++n) if (!look(last + n)) look(first - n);
   if (changed) show(true);
 }
 static void strip_done(picture_loader::Outcome outcome) {
@@ -790,7 +793,11 @@ static void step(lv_timer_t *) {
   if (now - looked_at < LOOK_MS) return;
   looked_at = now;
   missed.erase(std::remove_if(missed.begin(), missed.end(), [&](const auto &m) { return now - m.second > 20000; }), missed.end());
-  if (covers_due && std::fabs(slide.speed) < CALM) choose_strip();
+  if (covers_due) {
+    const bool fast = std::fabs(slide.speed) >= CALM;
+    choose_strip();
+    covers_due = fast;  // again once it is slow: the rows drawn ahead
+  }
   // The list goes on before a finger reaches its end.
   if (!asking && !waiting && list.started() && !list.ended && shown >= 0 && wall.rows(list.items.size()) * wall.pitch_y < shown + 5 * wall.h) ask();
   if (asking && now - asked_at > ASK_AGAIN_MS) {
@@ -947,7 +954,7 @@ std::string describe() {
          " back=" + centre(back_key) + " pill=" + centre(pill) + " window=" + centre(window) + " play=" + centre(play_key) + " rail=" + all(rail) + " rows=" + all(menu_rows);
 }
 }  // namespace music_screen
-#else   // a board without a glass the wall can be copied onto: no music screen
+#else   // no ESP32-P4, or no pictures: no music screen
 namespace music_screen {
 void open() {}
 void close() {}

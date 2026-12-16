@@ -1842,6 +1842,7 @@
       "nothing_to_restructure": "There are no tiles of devices on this page to restructure yet. Add a few, then ask again."
     },
     "music": {
+      "favorite": "Favorites",
       "playlist": "Playlists",
       "artist": "Artists",
       "album": "Albums",

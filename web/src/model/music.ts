@@ -4,7 +4,7 @@ import { t } from "../i18n";
 import type { MusicList, MusicRoom, MusicSettings, PageLayout } from "../types";
 
 /** The lists there are, in the order they are offered, and those of a screen that says none. */
-export const MUSIC_LISTS: readonly MusicList[] = ["playlist", "artist", "album", "radio", "track", "podcast", "audiobook"];
+export const MUSIC_LISTS: readonly MusicList[] = ["favorite", "playlist", "artist", "album", "radio", "track", "podcast", "audiobook"];
 export const USUAL_LISTS: readonly MusicList[] = ["playlist", "artist", "album", "radio"];
 
 /** The players on a layout, each once, with the name of its first tile that has one. */

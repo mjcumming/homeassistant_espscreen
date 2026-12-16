@@ -20,13 +20,19 @@ from i18n import t
 
 PLATFORM = 'music_assistant'
 # The lists a screen may ask for, as Music Assistant names their kind.
-LISTS = ('playlist', 'artist', 'album', 'track', 'radio', 'podcast', 'audiobook')
+KINDS = ('playlist', 'artist', 'album', 'track', 'radio', 'podcast', 'audiobook')
+# And the house's own short list: what has a heart in Music Assistant, of these kinds in this order. Songs stay out: a heart
+# on a song is a person's liking of it, and hundreds of them would bury the few things a finger is after.
+FAVORITE = 'favorite'
+FAVORITES = ('playlist', 'artist', 'album', 'radio')
+LISTS = (FAVORITE, *KINDS)
 ORDERS = ('last_played_desc', 'sort_name', 'timestamp_added_desc', 'play_count_desc')
 OPEN = 'open'        # the first question: the first list with the setup beside it
 SHOWN = ('playlist', 'artist', 'album', 'radio')   # the lists of a screen that says none
 MAX_ROOMS = 8
 SCRIPT = re.compile(r'script\.[a-z0-9_]+')
 RADIO_ICON = 'F0439'
+HEART_ICON = 'F02D1'
 PAGE = 40            # items asked of Music Assistant at a time; a message holds as many of them as fit
 MAX_OFFSET = 5000    # further than any finger scrolls
 
@@ -88,7 +94,7 @@ def setup(layout, is_player, name_of, say):
     if not players:
         return None
     return {'h': players[0],
-            's': [[kind, media_library.short(say(f'addon.music.{kind}'), 32), media_library.CLASS_ICONS.get(kind, RADIO_ICON)]
+            's': [[kind, media_library.short(say(f'addon.music.{kind}'), 32), HEART_ICON if kind == FAVORITE else media_library.CLASS_ICONS.get(kind, RADIO_ICON)]
                   for kind in (layout.get('music') or {}).get('lists') or SHOWN],
             'r': [[room['entity'], media_library.short(room.get('name') or name_of(room['entity']), 32)]
                   for room in rooms_of(layout, is_player)],
@@ -107,8 +113,13 @@ async def play(ha, room, others, item, script, seconds=START_SECONDS, sleep=asyn
     else:
         if room.get('everywhere') and others:
             await ha.call_service('media_player', 'join', {'entity_id': entity, 'group_members': others})
-        await ha.call_service('media_player', 'play_media', {'entity_id': entity, 'media_content_type': item['type'],
-                                                             'media_content_id': item['id']})
+        if item['type'] == 'artist':
+            # A favorite artist plays as radio: the artist and music like it.
+            await ha.call_service(PLATFORM, 'play_media', {'entity_id': entity, 'media_id': item['id'], 'media_type': 'artist',
+                                                           'enqueue': 'replace', 'radio_mode': True})
+        else:
+            await ha.call_service('media_player', 'play_media', {'entity_id': entity, 'media_content_type': item['type'],
+                                                                 'media_content_id': item['id']})
     while (ha.states.get(entity) or {}).get('state') != 'playing':
         if clock() >= until:
             return False
@@ -168,8 +179,24 @@ def tidy(folder):
     return {**folder, 'items': items}
 
 
+async def favorites(call, entry):
+    """What has a heart in Music Assistant, kind by kind and each by name, at most PAGE of a kind: whole every time, for it is
+    short. A tap plays an artist here, as radio; in the list of artists it opens the albums."""
+    found = []
+    for kind in FAVORITES:
+        answer = await call(PLATFORM, 'get_library', {'config_entry_id': entry, 'media_type': kind, 'order_by': 'sort_name',
+                                                      'favorite': True, 'limit': PAGE, 'offset': 0})
+        raw = answer.get('items') if isinstance(answer, dict) else None
+        if not isinstance(raw, list):
+            raise ValueError('no list')
+        found += [item and {**item, 'play': True} for item in map(item_of, raw)]
+    return found
+
+
 async def read(call, entry, kind, order, offset):
     """(items, more) from `offset` on: at most PAGE items, and whether Music Assistant has others after them."""
+    if kind == FAVORITE:
+        return (await favorites(call, entry))[offset:], False
     answer = await call(PLATFORM, 'get_library', {'config_entry_id': entry, 'media_type': kind, 'order_by': order,
                                                   'limit': PAGE, 'offset': offset})
     raw = answer.get('items') if isinstance(answer, dict) else None

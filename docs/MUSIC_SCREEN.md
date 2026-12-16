@@ -6,16 +6,22 @@ A player's library card shows Home Assistant's media tree a page at a time and 4
 
 ## Which boards have it
 
-A board whose wall of covers moves smoothly: an ESP32-P4 with an RGB panel, today the CrowPanel Advanced 5. There the covers are copied onto the glass past LVGL ("The wall"). Through LVGL the same P4 reaches about 15 steps a second, and a full redraw on an ESP32-S3 takes 50 to 110 ms (SWIPE_PROFILE.md), so those boards keep the player's library, which goes by pages. A P4 with a MIPI-DSI panel has the PPA too, but no copy of this kind yet, and the music screen has not been measured there.
+Every board with an ESP32-P4. On an ESP32-S3 a full redraw takes 50 to 110 ms (SWIPE_PROFILE.md), too slow to move a wall of covers, so those boards keep the player's library, which goes by pages.
 
-The firmware leaves the screen out where `window_glass.h` has no copy. `boards.json` says `music_screen` for the same boards (`tools/generate_board_shapes.py`), and the editor offers the button and the settings there only.
+How smoothly it moves depends on the panel. With an RGB panel (the CrowPanel Advanced 5) the covers are copied onto the glass past LVGL ("The wall"). With a MIPI-DSI panel, which the other P4 boards have, LVGL draws each step. The same way reached about 15 steps a second on the CrowPanel; it has not been measured on a MIPI-DSI board.
+
+The firmware leaves the screen out on other chips (`music_screen.cpp`). `boards.json` says `music_screen` for the same boards (`tools/generate_board_shapes.py`), and the editor offers the button and the settings there only.
 
 ## What a finger does
 
 - A tap on a playlist, an album or a radio station plays it in the room at the top. The cover gets a ring and the foot says "Starting" until music plays, or "Did not start".
-- A tap on an artist opens its albums. Holding an album or a playlist opens what is in it. Back goes to the list where it stood.
+- A tap on an artist opens its albums. In Favorites it plays radio based on the artist. Holding an album or a playlist opens what is in it. Back goes to the list where it stood.
 - The room at the top opens the list of rooms.
 - A tap on the list that is open goes back to its top.
+
+## Favorites
+
+The house's own short list, the one to open on: what has a heart in Music Assistant. Playlists come first, then artists, albums and radio stations, each by name and at most 40 of a kind. It's changed in Music Assistant, not on the screen, and shows the change the next time the list opens. Songs with a heart stay out, since hundreds of them would bury the rest.
 
 ## Settings
 
@@ -46,11 +52,13 @@ The lists come from `music_assistant.get_library`, 40 items at a time. Covers go
 
 ### The wall
 
-LVGL draws every cover and name again for each step of a finger. On an 800 x 480 panel that's about 15 steps a second. So the rows near the window are drawn once, into a ring of rows in PSRAM (1.4 MB there), and moving only copies a window of that ring:
+LVGL draws every cover and name again for each step of a finger. On an 800 x 480 panel that's about 15 steps a second. So the rows near the window are drawn once, into a ring of rows in PSRAM (2.1 MB there), and moving only copies a window of that ring:
 
 - At rest, and wherever something lies over the wall, LVGL shows the ring like any picture.
 - Under a finger, on an ESP32-P4 with an RGB panel, the PPA copies the window straight into the panel's frame buffer (`window_glass.h`). Nothing else writes there but LVGL's refresh, on the same loop.
-- On a glass turned from how it's mounted LVGL draws the ring while it moves, too.
+- On a MIPI-DSI panel, or a glass turned from how it's mounted, LVGL draws the ring while it moves, too.
+
+The ring holds the window and twice as much again. The covers of those rows are asked for too, the window's first. On a wall that runs fast, the screen asks for the covers where it will stop, which is known as soon as the finger lets go. Nothing is fetched while a finger drags fast.
 
 ### Measured
 

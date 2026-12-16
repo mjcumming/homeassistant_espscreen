@@ -79,7 +79,7 @@ describe("its settings", () => {
     await switches()[2].trigger("click");
     await flushPromises();
     expect(doc.document!.music).toBeUndefined();
-    await view.find("#music-lists").findAll("[role=switch]")[3].trigger("click");
+    await view.find("#music-lists").findAll("[role=switch]")[4].trigger("click");
     expect(doc.document!.music).toEqual({ lists: ["playlist", "artist", "album"] });
   });
 });

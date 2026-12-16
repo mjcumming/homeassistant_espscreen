@@ -114,8 +114,8 @@ inline Wall wall_of(int w, int h, int wish, int gap, int line_h) {
   wall.pitch_x = w / wall.columns;
   wall.art = std::max(16, wall.pitch_x - std::max(2 * RING, gap));
   wall.pitch_y = wall.art + 2 * RING + line_h + gap;
-  // What the window can show at once, and that much again for the way it goes.
-  wall.slots = 2 * (h / wall.pitch_y + 2);
+  // What the window can show at once, and twice that for the way it goes: their covers come before the window does.
+  wall.slots = 3 * (h / wall.pitch_y + 2);
   return wall;
 }
 // The window at `pos` in the ring of rows: one piece, or two where the ring starts over.
@@ -164,6 +164,8 @@ struct Slide {
     speed = pos == was ? 0 : speed * std::pow(0.965f, ms / 16.0f);
     return true;
   }
+  // Where the wall will stand when it ran out: the sum of what run() still goes, a step of 16 ms at a time.
+  int rest() const { return static_cast<int>(std::max(0.0f, std::min(static_cast<float>(end), held ? pos : pos + speed * 16 / (1 - 0.965f)))); }
   void to(float where) { pos = std::max(0.0f, std::min(static_cast<float>(end), where)); }
   void reach(int new_end) { end = new_end; to(pos); }
 };

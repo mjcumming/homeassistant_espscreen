@@ -193,7 +193,7 @@ export type Section = {
 export type SectionBlock = Omit<Section, "placement"> & Section["placement"] & { page: number };
 // What a screen's music screen shows and how a tap there plays (the add-on's music_screen.validate). Without it: every
 // Music Assistant player on the layout is a room, with the usual lists, and a tap simply plays.
-export type MusicList = "playlist" | "artist" | "album" | "radio" | "track" | "podcast" | "audiobook";
+export type MusicList = "favorite" | "playlist" | "artist" | "album" | "radio" | "track" | "podcast" | "audiobook";
 export type MusicRoom = { entity: string; name?: string; everywhere?: true };
 export type MusicSettings = { rooms?: MusicRoom[]; lists?: MusicList[]; script?: string };
 export type PageLayout = { title: string; homePageId: string; pages: Page[]; music?: MusicSettings };
@@ -457,7 +457,7 @@ export type Screen = {
   // Whether its board draws a cover as a window (boards.json `modules` has cover_window) on a glass with shades
   // (docs/COVERS.md): elsewhere a cover is drawn flat, and the editor offers no style.
   cover_window?: boolean;
-  // Whether its board has the music screen (boards.json `music_screen`, docs/MUSIC_SCREEN.md): one that scrolls it smoothly.
+  // Whether its board has the music screen (boards.json `music_screen`, docs/MUSIC_SCREEN.md): an ESP32-P4.
   music_screen?: boolean;
   /** Streams a camera live (a P4 whose hello says `live`, or such a board while it is offline): Live is a camera tile's
    * first and default pace there (app dev). */
