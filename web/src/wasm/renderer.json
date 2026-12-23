@@ -1,5 +1,5 @@
 {
-  "firmware": "0.77.0",
+  "firmware": "0.78.0",
   "profiles": [
     {
       "key": "crowpanel101",
@@ -132,6 +132,15 @@
       ]
     },
     {
+      "key": "crowpanel5p4",
+      "dpi": 187,
+      "look": "standard",
+      "tier": "full",
+      "boards": [
+        "crowpanel5p4"
+      ]
+    },
+    {
       "key": "reterminald1001",
       "dpi": 189,
       "look": "standard",
@@ -211,7 +220,7 @@
       ]
     }
   ],
-  "plugin_abi": "e789392d99a3cc5e",
+  "plugin_abi": "5600d530cbe4ab0e",
   "most": {
     "pages": 24,
     "tiles": 256

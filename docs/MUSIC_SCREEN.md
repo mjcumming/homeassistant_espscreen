@@ -90,5 +90,5 @@ The screen logs one such line after each movement.
 | The list, the wall and the finger, without LVGL | `components/smart_display/music_screen.h`, `tests/test_music_screen.cpp` |
 | The screen | `components/smart_display/music_screen.cpp` |
 | The copy past LVGL | `components/smart_display/window_glass.h`, `glass_rgb_p4.cpp` |
-| The app's side | `screen_manager/app/music_screen.py`, `server.py` (`answer_music`, `answer_music_play`), `tests/test_music_screen.py` |
+| The app's side | `screen_manager/app/music_screen.py`, `manager/media.py` (`answer_music`, `answer_music_play`), `tests/test_music_screen.py` |
 | The settings | `web/src/components/MusicSettings.vue`, `web/src/model/music.ts` |

@@ -4,7 +4,6 @@
 #include "esphome/core/log.h"
 #include "runtime_tiles.h"
 #include "draw_text.h"
-#include "media_parts.h"
 #include "music_screen.h"
 #include "window_glass.h"
 #ifdef USE_ESP32
@@ -17,9 +16,20 @@
 
 namespace music_screen {
 namespace rt = runtime_tiles;
-using media_library::glyph;
-using media_library::words;
 using rt::Tile;
+
+// ---- its parts ----
+static lv_obj_t *plain(lv_obj_t *parent, int x, int y, int w, int h) { return kit::room(parent, {x, y, w, h}); }
+static lv_obj_t *words(lv_obj_t *parent, const std::string &text, const lv_font_t *font, theme::Role role, lv_text_align_t align, int x, int y, int w) {
+  return kit::words(parent, text, {.x = x, .y = y, .w = std::max(1, w), .font = font, .ink = role, .align = align});
+}
+static lv_obj_t *glyph(lv_obj_t *parent, const char *icon, const lv_font_t *font, theme::Role role) { return kit::icon(parent, icon, {.font = font, .ink = role}); }
+// A volume from 0 to 100 on a line `h` tall.
+static lv_obj_t *volume_slider(lv_obj_t *parent, int x, int y, int w, int h, int value) {
+  const int track = std::max(4, ui::px(8));
+  return kit::slider(parent, {.at = {x, y + (h - track) / 2, w, track}, .grip = kit::Grip::ROUND, .track = theme::TRACK, .fill = theme::ACCENT,
+                              .knob = theme::SLIDER_KNOB, .low = 0, .high = 100, .value = value, .handle = ui::px(7), .reach = (h - track) / 2});
+}
 
 static const char *const TAG = "music";
 constexpr uint32_t STEP_MS = 16;         // the wall's step
@@ -377,7 +387,7 @@ static void ask() {
     // The first time: any player of the layout, and the app says whose library it is and what there is.
     for (size_t i = 0; i < rt::model.count; ++i) {
       const auto &entity = rt::model.tiles[i].entity;
-      if (entity.rfind("media_player.", 0) != 0) continue;
+      if (rt::model.tiles[i].domain() != rt::Domain::MEDIA_PLAYER) continue;
       rt::library_event("esphome.screen_browse", {{"entity", entity}, {"list", "open"}, {"view", std::to_string(++rt::library_view_id)}});
       return;
     }
@@ -620,7 +630,7 @@ static void menu_open(lv_event_t *) {
   if (!effects_page::steady() || menu || setup.rooms.size() < 2) return;
   const auto m = effects_page::screen_metrics();
   const int width = overlay_card::screen_width(), height = overlay_card::screen_height(), y = m.bar_y + m.bar + m.gap / 2;
-  menu = effects_page::plain(root, 0, 0, width, height);
+  menu = plain(root, 0, 0, width, height);
   lv_obj_add_flag(menu, LV_OBJ_FLAG_CLICKABLE);
   lv_obj_set_style_bg_opa(menu, 120, 0);
   lv_obj_set_style_bg_color(menu, theme::color(theme::CAMERA_PAGE), 0);
@@ -629,7 +639,7 @@ static void menu_open(lv_event_t *) {
   }, LV_EVENT_SHORT_CLICKED, nullptr);
   const int rows = static_cast<int>(setup.rooms.size()), row_h = std::min(std::max(ui::touch_min(), m.row_h), (height - y - m.pad) / rows);
   const int panel_w = std::min(width - 2 * m.pad, ui::px(320));
-  auto *panel = effects_page::plain(menu, width - m.pad - panel_w, y, panel_w, rows * row_h);
+  auto *panel = plain(menu, width - m.pad - panel_w, y, panel_w, rows * row_h);
   lv_obj_add_flag(panel, LV_OBJ_FLAG_CLICKABLE);
   lv_obj_set_style_bg_opa(panel, LV_OPA_COVER, 0);
   lv_obj_set_style_bg_color(panel, theme::color(theme::RAISED), 0);
@@ -640,13 +650,13 @@ static void menu_open(lv_event_t *) {
   const int text_h = lv_font_get_line_height(name_font()), icon_h = lv_font_get_line_height(icons());
   for (int i = 0; i < rows; ++i) {
     const bool on = static_cast<size_t>(i) == room;
-    auto *row = effects_page::plain(panel, 0, i * row_h, panel_w, row_h);
+    auto *row = plain(panel, 0, i * row_h, panel_w, row_h);
     lv_obj_add_flag(row, LV_OBJ_FLAG_CLICKABLE);
     lv_obj_set_style_bg_opa(row, LV_OPA_COVER, 0);
     lv_obj_set_style_bg_color(row, theme::color(on ? theme::ACCENT_TINT : theme::RAISED), 0);
     lv_obj_set_style_bg_color(row, theme::color(theme::CARD_PRESSED), LV_STATE_PRESSED);
-    lv_obj_add_event_cb(row, room_event, LV_EVENT_SHORT_CLICKED, reinterpret_cast<void *>(static_cast<intptr_t>(i)));
-    auto *icon = glyph(row, 0, "\U000F04C3", icons(), theme::hex(on ? theme::ACCENT : theme::MUTED));
+    kit::taps(row, room_event, reinterpret_cast<void *>(static_cast<intptr_t>(i)));
+    auto *icon = glyph(row, "\U000F04C3", icons(), on ? theme::ACCENT : theme::MUTED);
     lv_obj_set_pos(icon, m.inset, (row_h - icon_h) / 2);
     const int x = m.inset + m.icon + ui::px(10);
     words(row, setup.rooms[i].name, name_font(), on ? theme::ACCENT : theme::INK, LV_TEXT_ALIGN_LEFT, x, (row_h - text_h) / 2, panel_w - x - m.inset);
@@ -671,14 +681,14 @@ static void draw_head() {
     const int text_w = std::min(rt::text_width(setup.rooms[room].name, name_font()), width / 3), h = slot.h;
     const int w = text_w + m.icon + ui::px(8) + 2 * ui::px(16);
     right = slot.x + slot.w - w;
-    pill = effects_page::plain(root, right, slot.y, w, h);
+    pill = plain(root, right, slot.y, w, h);
     lv_obj_set_style_radius(pill, LV_RADIUS_CIRCLE, 0);
     lv_obj_set_style_bg_opa(pill, LV_OPA_COVER, 0);
     theme::ground(pill, theme::KEY);
     lv_obj_set_style_bg_color(pill, theme::color(theme::KEY_PRESSED), LV_STATE_PRESSED);
     lv_obj_add_flag(pill, LV_OBJ_FLAG_CLICKABLE);
-    lv_obj_add_event_cb(pill, menu_open, LV_EVENT_SHORT_CLICKED, nullptr);
-    auto *icon = glyph(pill, 0, "\U000F04C3", icons(), theme::hex(theme::INK));
+    kit::taps(pill, menu_open, nullptr);
+    auto *icon = glyph(pill, "\U000F04C3", icons(), theme::INK);
     lv_obj_align(icon, LV_ALIGN_LEFT_MID, ui::px(16), 0);
     words(pill, setup.rooms[room].name, name_font(), theme::INK, LV_TEXT_ALIGN_LEFT, ui::px(16) + m.icon + ui::px(8), (h - lv_font_get_line_height(name_font())) / 2, text_w + 2);
   }
@@ -693,11 +703,11 @@ static void draw_head() {
     const int top = lv_obj_get_style_y(window, LV_PART_MAIN), n = std::max<int>(5, setup.sections.size()), room_h = wall.h + m.gap;
     const int pitch = room_h / n, w = rail_w;
     for (size_t i = 0; i < setup.sections.size(); ++i) {
-      auto *key = effects_page::plain(root, detail_bar::metrics().bar_x, top + static_cast<int>(i) * pitch, w, pitch - m.gap);
+      auto *key = plain(root, detail_bar::metrics().bar_x, top + static_cast<int>(i) * pitch, w, pitch - m.gap);
       lv_obj_set_style_radius(key, m.radius, 0);
       lv_obj_set_style_bg_opa(key, LV_OPA_COVER, 0);
       lv_obj_add_flag(key, LV_OBJ_FLAG_CLICKABLE);
-      lv_obj_add_event_cb(key, rail_event, LV_EVENT_SHORT_CLICKED, reinterpret_cast<void *>(static_cast<intptr_t>(i)));
+      kit::taps(key, rail_event, reinterpret_cast<void *>(static_cast<intptr_t>(i)));
       const int h = pitch - m.gap;
       words(key, setup.sections[i].name, name_font(), theme::INK, LV_TEXT_ALIGN_CENTER, ui::px(4), (h - lv_font_get_line_height(name_font())) / 2, w - 2 * ui::px(4));
       rail.push_back(key);
@@ -725,8 +735,8 @@ static void volume_event(lv_event_t *e) {
   Tile *t = player_tile();
   if (!t) return;
   const float value = lv_slider_get_value(static_cast<lv_obj_t *>(lv_event_get_target(e))) / 100.0f;
-  rt::action("media_player.volume_set", rt::media_entity(*t), "volume_level", std::to_string(value));
-  t->hold_slider(now_ms(), value);
+  const int percent = static_cast<int>(std::lround(value * 100));
+  rt::wish(*t, optimistic::Field::VOLUME, std::to_string(percent), "media_player.volume_set", "volume_level", plugin_wish::number(percent / 100.0), rt::media_entity(*t));
 }
 // What plays in the room, or what a tap is doing: drawn again only when it says something else, and never under a finger
 // on its volume.
@@ -751,17 +761,15 @@ static void draw_foot(bool again) {
   const int w = lv_obj_get_style_width(foot, LV_PART_MAIN), h = lv_obj_get_style_height(foot, LV_PART_MAIN), key = h - 2 * ui::px(6);
   int x = w - ui::px(8) - key;
   if (loaded) {
-    play_key = detail_bar::key(foot, {x, (h - key) / 2, key, key}, playing ? "\U000F03E4" : "\U000F040A", play_event);
-    lv_obj_set_style_bg_color(play_key, theme::color(theme::ACCENT), 0);
-    if (auto *mark = lv_obj_get_child(play_key, 0)) lv_obj_set_style_text_color(mark, theme::color(theme::ON_ACCENT), 0);
+    play_key = kit::key(foot, {.at = {x, (h - key) / 2, key, key}, .icon = playing ? "\U000F03E4" : "\U000F040A", .tone = kit::ACCENT, .on_tap = play_event});
   }
   if (level >= 0) {
     const int vw = w / 4;
     x -= vw + ui::px(24);
-    volume = media_library::volume_slider(foot, x, 0, vw, h, level);
+    volume = volume_slider(foot, x, 0, vw, h, level);
     lv_obj_add_event_cb(volume, volume_event, LV_EVENT_RELEASED, nullptr);
     x -= m.icon + ui::px(14);
-    auto *icon = glyph(foot, 0, "\U000F057E", icons(), theme::hex(theme::MUTED));
+    auto *icon = glyph(foot, "\U000F057E", icons(), theme::MUTED);
     lv_obj_set_pos(icon, x, (h - lv_font_get_line_height(icons())) / 2);
   }
   const lv_font_t *big = name_font(), *small = cover_font();
@@ -834,14 +842,14 @@ static void build() {
   rail_w = std::min(ui::px(124), width / 4);
   const int x = side + rail_w + m.gap - RING;
   wall = wall_of(width - x - side, foot_y - m.gap - top, ui::px(150), ui::px(12), lv_font_get_line_height(cover_font()));
-  window = effects_page::plain(root, x, top, wall.w, wall.h);
+  window = plain(root, x, top, wall.w, wall.h);
   lv_obj_add_flag(window, LV_OBJ_FLAG_CLICKABLE);
   lv_obj_remove_flag(window, static_cast<lv_obj_flag_t>(LV_OBJ_FLAG_GESTURE_BUBBLE | LV_OBJ_FLAG_SCROLL_CHAIN));
   lv_obj_add_event_cb(window, window_draw, LV_EVENT_DRAW_MAIN, nullptr);
   for (auto code : {LV_EVENT_PRESSED, LV_EVENT_PRESSING, LV_EVENT_LONG_PRESSED, LV_EVENT_RELEASED, LV_EVENT_PRESS_LOST})
     lv_obj_add_event_cb(window, window_event, code, nullptr);
   note = words(root, "", name_font(), theme::MUTED, LV_TEXT_ALIGN_CENTER, x, top + wall.h / 2 - lv_font_get_line_height(name_font()), wall.w);
-  foot = effects_page::plain(root, side, foot_y, width - 2 * side, foot_h);
+  foot = plain(root, side, foot_y, width - 2 * side, foot_h);
   lv_obj_set_style_radius(foot, m.radius, 0);
   lv_obj_set_style_bg_opa(foot, LV_OPA_COVER, 0);
   lv_obj_set_style_bg_color(foot, theme::color(theme::CARD), 0);
@@ -880,7 +888,7 @@ void open() {
   std::array<rt::Placement, rt::TILES_MAX> places;
   rt::place(rt::model, places);
   for (size_t i = 0; i < rt::model.count && i < places.size(); ++i)
-    if (rt::shown_page && places[i].page == *rt::shown_page && rt::model.tiles[i].entity.rfind("media_player.", 0) == 0)
+    if (rt::shown_page && places[i].page == *rt::shown_page && rt::model.tiles[i].domain() == rt::Domain::MEDIA_PLAYER)
       page_players.push_back({rt::model.tiles[i].entity, rt::model.tiles[i].name});
   if (const size_t here = room_of_page(setup.rooms, page_players); here < setup.rooms.size()) room = here;
   build();

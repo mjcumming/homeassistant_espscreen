@@ -30,25 +30,27 @@ inline bool shown(int card_w, int card_h, int min_w, int min_h, int min_stacked 
 }
 
 struct Metrics {
-  int width = 0, height = 0;         // the card's content
-  int margin = 0;                    // from the content's edges: 4 mm of the card, less its padding
-  int gap = 0;                       // between two keys
-  int space = 0;                     // between the words and the keys, and over the bar (3 mm)
-  int key = 0, play = 0, bar = 0;    // a key, the play key, the bar's height
-  int icon = 0, name_h = 0;          // the speaker's icon and name
-  int line_h = 0;                    // the line under the speaker's name, 0 for none
-  int title_h = 0, artist_h = 0;     // one line of each
-  int keys = 0, primary = -1;        // how many playback keys, and which is the play key
-  bool volume = false;               // the two volume keys
-  bool stacked = false;              // the words over the bar, the keys under it in the middle
-  bool mute = false;                 // a mute key beside the volume's two
-  int tight = 0;                     // between the volume's keys, 0 for `gap`
+  int width = 0, height = 0;       // the card's content
+  int margin = 0;                  // from the content's edges: 4 mm of the card, less its padding
+  int gap = 0;                     // between two keys
+  int space = 0;                   // between the words and the keys, and over the bar (3 mm)
+  int key = 0, play = 0, bar = 0;  // a key, the play key, the bar's height
+  int icon = 0, name_h = 0;        // the speaker's icon and name
+  int line_h = 0;                  // the line under the speaker's name, 0 for none
+  int title_h = 0, artist_h = 0;   // one line of each
+  int keys = 0, primary = -1;      // how many playback keys, and which is the play key
+  bool volume = false;             // the two volume keys
+  bool stacked = false;            // the words over the bar, the keys under it in the middle
+  bool mute = false;               // a mute key beside the volume's two
+  int tight = 0;                   // between the volume's keys, 0 for `gap`
 };
+
 struct Layout {
   Rect icon, name, line, title, artist, bar, minus, plus, mute;
   Rect keys[3];
-  int words_w = 0;                   // the room a title has beside the keys
+  int words_w = 0;  // the room a title has beside the keys
 };
+
 // `lines` the lines the title takes (1 or 2), `artist` whether there is an artist line.
 inline Layout layout(const Metrics &m, int lines, bool artist) {
   Layout l;
@@ -66,7 +68,10 @@ inline Layout layout(const Metrics &m, int lines, bool artist) {
   }
   l.words_w = std::max(1, w - (row ? row + 2 * m.space : 0));
   if (m.stacked) {
-    for (int n = 0; n < m.keys; ++n) l.keys[n].x -= (w - row) / 2, l.keys[n].y += bottom - foot;
+    for (int n = 0; n < m.keys; ++n) {
+      l.keys[n].x -= (w - row) / 2;
+      l.keys[n].y += bottom - foot;
+    }
     l.bar.y = bottom - (m.keys ? tallest + m.space : 0) - m.bar;
     foot = l.bar.y - m.space;
     l.words_w = w;
@@ -90,9 +95,12 @@ inline Layout layout(const Metrics &m, int lines, bool artist) {
   l.line = {name_x, l.name.bottom(), l.name.w, m.line_h};
   return l;
 }
-// The lines a title of `lines` gets: one where the second would run into the head (a card standing up that is not high).
+
+// The lines a title of `lines` gets: one where the second would run into the head (a card standing up that is not
+// high).
 inline int title_lines(const Metrics &m, int lines, bool artist) {
   const Layout l = layout(m, lines, artist);
-  return lines > 1 && m.stacked && l.title.y < std::max({l.line.bottom(), l.minus.bottom(), l.name.bottom()}) + m.gap / 2 ? 1 : lines;
+  const int head = std::max({l.line.bottom(), l.minus.bottom(), l.name.bottom()});
+  return lines > 1 && m.stacked && l.title.y < head + m.gap / 2 ? 1 : lines;
 }
 }  // namespace media_large
