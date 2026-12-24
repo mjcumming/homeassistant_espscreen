@@ -596,7 +596,7 @@ inline bool render_tall(Widgets &w, const Tile &t, bool selected, int width, int
   }
   const bool panel = place_panel(w, t, plan);
   if (!panel) hide_panel(w);
-  begin_extra(w, Drawn::TALL, plan.whole_width, height);
+  begin_tall(w, t, plan.whole_width, height);
   for (auto *part : w.parts)
     if (part) lv_obj_add_flag(part, LV_OBJ_FLAG_HIDDEN);
   if (panel && plan.standing > 0)
@@ -675,7 +675,7 @@ inline void style_tall(Widgets &w, const Tile &t) {
       media_fades(w.parts[i], t);
     }
   // The track's bar (media_tall_bar): white on a cover, as on a large one.
-  if (t.domain() == Domain::MEDIA_PLAYER && w.parts[media_part::FILL]) {
+  if (tall_player(w, t) && w.parts[media_part::FILL]) {
     set_color(w.parts[media_part::BAR], LV_STYLE_BG_COLOR, theme::color(photo ? theme::CAMERA_INK : theme::TRACK));
     set_number(w.parts[media_part::BAR], LV_STYLE_BG_OPA, photo ? LV_OPA_30 : LV_OPA_COVER);
     set_color(w.parts[media_part::FILL], LV_STYLE_BG_COLOR, theme::color(photo ? theme::CAMERA_INK : theme::ACCENT));

@@ -212,7 +212,7 @@ inline bool tile_moved_on(Widgets &w, const Tile &t, const Beat &beat) {
 inline bool shown_part(const lv_obj_t *part) { return part && !lv_obj_has_flag(part, LV_OBJ_FLAG_HIDDEN); }
 // A media tile over the whole page: its bar runs on while the track plays (firmware 0.2.64+).
 inline void tick_media_tile(Widgets &w, const Tile &t, const Beat &beat) {
-  const bool tall = w.drawn == Drawn::TALL && t.domain() == Domain::MEDIA_PLAYER;  // media_tall_bar
+  const bool tall = tall_player(w, t);  // media_tall_bar
   if (w.drawn != Drawn::MEDIA && w.drawn != Drawn::MEDIA_LARGE && !tall) return;
   if (beat.second && shown_part(w.extra) && shown_part(w.parts[media_part::FILL]) && media_card::has_track(t.state))
     media_progress(t, w.parts[media_part::FILL], w.parts[media_part::ELAPSED], w.media_bar_w);

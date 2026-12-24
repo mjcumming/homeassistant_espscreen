@@ -15,7 +15,7 @@ inline bool render_camera_card(Widgets &w, const Tile &t, int width, int height)
   if (!photo && !waiting) return false;
   // A tall card to style_tall, which gives the name the picture's ink; it only has no parts of its own.
   hide_panel(w);
-  begin_extra(w, Drawn::TALL, width, height);
+  begin_tall(w, t, width, height);
   for (auto *part : w.parts)
     if (part) lv_obj_add_flag(part, LV_OBJ_FLAG_HIDDEN);
   lv_obj_add_flag(w.slider, LV_OBJ_FLAG_HIDDEN);

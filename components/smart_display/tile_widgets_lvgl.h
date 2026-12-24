@@ -624,6 +624,20 @@ inline void begin_extra(Widgets &w, Drawn mode, int width, int height) {
   lv_obj_refresh_ext_draw_size(w.extra);
 }
 
+// Every tall card is Drawn::TALL, but each kind gives the parts its own meaning: a thermostat's mode keys lie where a
+// player has its track's times. So a slot that turns from one kind to another starts without parts. A player drawn over
+// a thermostat's crashed the screen.
+inline void begin_tall(Widgets &w, const Tile &t, int width, int height) {
+  if (w.drawn == Drawn::TALL && w.tall_domain != t.domain()) end_extra(w);
+  begin_extra(w, Drawn::TALL, width, height);
+  w.tall_domain = t.domain();
+}
+// A player's tall card whose parts are its own: right after a page switch the slot can name a player while its parts
+// still belong to the card before.
+inline bool tall_player(const Widgets &w, const Tile &t) {
+  return w.drawn == Drawn::TALL && t.domain() == Domain::MEDIA_PLAYER && w.tall_domain == Domain::MEDIA_PLAYER;
+}
+
 // How far a clock face may reach past the content area into the card's padding: up to a small margin from the edge.
 inline int face_reach(const Widgets &w, const Tile &t) {
   if (w.full || t.row_span() > 1) return 0;

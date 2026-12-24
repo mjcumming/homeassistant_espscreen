@@ -63,6 +63,8 @@ struct Widgets {
   lv_obj_t *extra{};
   Drawn drawn = Drawn::NONE;
   bool extra_full = false;
+  // Whose parts a tall card holds (begin_tall): only that kind knows what each of them is.
+  Domain tall_domain = Domain::OTHER;
   std::array<lv_obj_t *, 36> parts{};
   lv_point_precise_t *points{};
   // Cache shared by mutually exclusive custom renderers. Clocks store their dial
