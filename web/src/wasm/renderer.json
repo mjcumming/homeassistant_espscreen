@@ -133,6 +133,15 @@
       ]
     },
     {
+      "key": "crowpanel5p4",
+      "dpi": 187,
+      "look": "standard",
+      "tier": "full",
+      "boards": [
+        "crowpanel5p4"
+      ]
+    },
+    {
       "key": "reterminald1001",
       "dpi": 189,
       "look": "standard",

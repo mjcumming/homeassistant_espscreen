@@ -56,6 +56,10 @@ namespace profile_waveshare5 {
 #include "waveshare5/ui.h"
 static FirmwareUi setup(lv_obj_t *root) { setup_firmware_ui(root); return {lbl_room, lbl_time, page_prev, page_next, page_number, bind_firmware_ui, setup_firmware_cells}; }
 }
+namespace profile_crowpanel5p4 {
+#include "crowpanel5p4/ui.h"
+static FirmwareUi setup(lv_obj_t *root) { setup_firmware_ui(root); return {lbl_room, lbl_time, page_prev, page_next, page_number, bind_firmware_ui, setup_firmware_cells}; }
+}
 namespace profile_reterminald1001 {
 #include "reterminald1001/ui.h"
 static FirmwareUi setup(lv_obj_t *root) { setup_firmware_ui(root); return {lbl_room, lbl_time, page_prev, page_next, page_number, bind_firmware_ui, setup_firmware_cells}; }
@@ -106,6 +110,7 @@ static const FirmwareProfile firmware_profiles[] = {
 {"waveshare7b", "standard", 170, profile_waveshare7b::font_pack_size, profile_waveshare7b::take_fonts, profile_waveshare7b::setup},
 {"sensecapd1", "standard", 172, profile_sensecapd1::font_pack_size, profile_sensecapd1::take_fonts, profile_sensecapd1::setup},
 {"waveshare5", "standard", 187, profile_waveshare5::font_pack_size, profile_waveshare5::take_fonts, profile_waveshare5::setup},
+{"crowpanel5p4", "standard", 187, profile_crowpanel5p4::font_pack_size, profile_crowpanel5p4::take_fonts, profile_crowpanel5p4::setup},
 {"reterminald1001", "standard", 189, profile_reterminald1001::font_pack_size, profile_reterminald1001::take_fonts, profile_reterminald1001::setup},
 {"wavesharep47", "standard", 210, profile_wavesharep47::font_pack_size, profile_wavesharep47::take_fonts, profile_wavesharep47::setup},
 {"waveshare43", "standard", 217, profile_waveshare43::font_pack_size, profile_waveshare43::take_fonts, profile_waveshare43::setup},
