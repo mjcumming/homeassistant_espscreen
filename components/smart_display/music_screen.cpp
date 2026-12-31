@@ -162,7 +162,7 @@ static void draw_empty(lv_layer_t *layer, const Rect &at, const Item &item) {
   const lv_area_t whole = area_of(at);
   lv_draw_rect(layer, &card, &whole);
   const std::string mark = item.icon ? tile_icon::utf8(item.icon) : std::string("\U000F0387");
-  const lv_font_t *font = rt::big_icon_font && rt::font_has(rt::big_icon_font, mark) ? rt::big_icon_font : icons();
+  const lv_font_t *const large = rt::large_icon_face(mark), *const font = large ? large : icons();
   if (!rt::font_has(font, mark)) return;
   lv_draw_label_dsc_t label;
   lv_draw_label_dsc_init(&label);
