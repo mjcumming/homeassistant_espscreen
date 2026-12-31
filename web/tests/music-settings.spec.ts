@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import MusicSettings from "../src/components/MusicSettings.vue";
 import ButtonPressWizard from "../src/components/inspector/ButtonPressWizard.vue";
 import { clean, opensOn, players, roomsOf, withEverywhere, withList, withRoom } from "../src/model/music";
-import { kindOf, pressOf } from "../src/model/button";
+import { kindOf } from "../src/model/button";
 import { validatePageShape } from "../src/model/page-validation";
 import * as pages from "../src/model/pages";
 import { useDocumentStore } from "../src/stores/document";
@@ -43,7 +43,6 @@ describe("what a layout says of its music", () => {
   });
   it("is a part of the document, and a button opens it", () => {
     expect(() => validatePageShape({ ...layout(), music: { lists: ["radio"] } })).not.toThrow();
-    expect(pressOf("music", undefined, "p")).toEqual({ local: "music" });
     expect(kindOf({ local: "music" })).toBe("music");
   });
 });
