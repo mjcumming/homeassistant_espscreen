@@ -132,6 +132,7 @@ inline kept_pages::Visit keep_page(int page, uint32_t leaving_synced) {
     std::swap(widgets[i], (*set)[i]);
     lv_obj_t *card = (*set)[i].tile;
     if (!card) continue;
+    button_view::stand((*set)[i]);  // the key that opened the page that comes
     // A card on the shelf keeps the size the grid gave it, as its own: LVGL forgets a grid's size when a picture is
     // made or put in the card (lv_obj_refresh_self_size), and the grid passes over a hidden card, so one that got its
     // cover there fell back to its own 1 x 1 and the next round asked for a cover of that size (docs/KEPT_PAGES.md).
