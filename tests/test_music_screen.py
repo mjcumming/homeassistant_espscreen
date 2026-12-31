@@ -95,8 +95,8 @@ class TheLists(unittest.IsolatedAsyncioTestCase):
     def test_a_button_may_open_it_wherever_a_press_is_read(self):
         import re
         import button
-        known = re.search(r'BUTTON_LOCALS[^=]*= \[(.*?)\]', (ROOT / 'web/src/model/button.ts').read_text())[1]
-        self.assertEqual(tuple(re.findall(r'"(\w+)"', known)), button.LOCALS)
+        known = re.search(r'BUTTON_LOCALS[^=]*= \[(.*?)\]', (ROOT / 'web/src/model/page-validation.ts').read_text())[1]
+        self.assertEqual(tuple(re.findall(r"'(\w+)'", known)), button.LOCALS)
         firmware = (ROOT / 'components/smart_display/button_press.h').read_text()
         for word in button.LOCALS:
             self.assertIn(f'word == "{word}"', firmware)

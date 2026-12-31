@@ -53,9 +53,9 @@ int scan_or_leave(bool up, int refused, Scan &&scan, Leave &&leave) {
   return answer;
 }
 
-// firmware()'s rule, pure (tests/test_wifi_chip.cpp proves it on a PC): never asked before Wi-Fi is up, since the question goes
-// over the link Wi-Fi brings up, and never again once it answered. `up` says whether Wi-Fi is connected, `ask` asks the
-// C6 and returns its words.
+// firmware()'s rule, pure (tests/test_wifi_chip.cpp proves it on a PC): never asked before Wi-Fi is up, since the
+// question goes over the link Wi-Fi brings up, and never again once it answered. `up` says whether Wi-Fi is connected,
+// `ask` asks the C6 and returns its words.
 struct FirmwareOnce {
   std::string told;
   int asked = 0;

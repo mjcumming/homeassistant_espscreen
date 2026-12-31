@@ -20,6 +20,11 @@ int main() {
     assert(parse("settings", 8).local == button_press::SETTINGS);
     assert(parse("music", 8).local == button_press::MUSIC && parse("e+music", 8).event);
   }
+  {  // The own card, own switch and nothing of a tile that is no button.
+    assert(parse("card", 8).local == button_press::CARD);
+    assert(parse("toggle", 8).local == button_press::TOGGLE);
+    assert(parse("none", 8).local == button_press::NOTHING);
+  }
   {  // A newer app's part and an empty press do nothing.
     auto p = parse("e+wiggle", 8);
     assert(p.event && !p.page && !p.local);

@@ -340,18 +340,11 @@ inline void media_volume_step(Tile &t, bool up) {
 inline Tile *media_volume_tile(lv_obj_t *key, bool card) {
   if (card) return detail_index < model.count ? &model.tiles[detail_index] : nullptr;
   for (auto &w : widgets)
-    if ((w.drawn == Drawn::MEDIA || w.drawn == Drawn::MEDIA_LARGE) && key &&
+    if ((w.drawn == Drawn::MEDIA || w.drawn == Drawn::MEDIA_LARGE || w.drawn == Drawn::MEDIA_SHOW) && key &&
         (w.parts[media_part::DOWN] == key || w.parts[media_part::UP] == key ||
          (w.drawn == Drawn::MEDIA_LARGE && w.parts[media_part::VOLUME] == key)))
       return w.index < model.count ? &model.tiles[w.index] : nullptr;
   return nullptr;
-}
-
-// Muted or not shows at once on the card and the tiles (docs/OPTIMISTIC.md).
-inline void media_mute(Tile &t, bool muted) {
-  if (muted == t.muted) return;
-  wish(t, optimistic::Field::MUTED, muted ? "1" : "0", "media_player.volume_mute", "is_volume_muted",
-       muted ? "true" : "false", media_entity(t));
 }
 
 inline void media_volume_event(lv_event_t *e) {
@@ -762,10 +755,8 @@ inline void media_placeholder_paint(lv_obj_t *icon, const Tile &t, const CardPar
   set_color(icon, LV_STYLE_TEXT_COLOR, theme::rgb(theme::soft(media_ink(), media_face.ground, 120)));
   const std::string glyph = part.value.empty() ? std::string(icon_for(t)) : part.value;
   if (glyph == lv_label_get_text(icon)) return;
-  set_font(icon,
-           big_icon_font && font_has(big_icon_font, glyph) && lv_font_get_line_height(big_icon_font) <= media_art_rect.h
-               ? big_icon_font
-               : tile_icon_font());
+  const lv_font_t *const large = large_icon_face(glyph);
+  set_font(icon, large && lv_font_get_line_height(large) <= media_art_rect.h ? large : tile_icon_font());
   lv_label_set_text(icon, glyph.c_str());
   center_icon(icon);
 }
