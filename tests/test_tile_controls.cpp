@@ -831,6 +831,10 @@ int main() {
     assert(down.value == "35");
     player.volume = 0.98f; assert(stepped(player, 1).value == "100");
     player.volume = 0; assert(stepped(player, -1).value == "0" && step_text(player, 0).substr(0, 1) == "0");
+    // Small steps where it is quiet, as on the player's card (media_volume.h).
+    player.volume = 0.09f; assert(stepped(player, 1).value == "10" && stepped(player, -1).value == "8");
+    player.volume = 0.10f; assert(stepped(player, 1).value == "12" && stepped(player, -1).value == "9");
+    player.volume = 0.20f; assert(stepped(player, 1).value == "25" && stepped(player, -1).value == "18");
     // One that says no volume (off, a television's input) shows no number, never 0 %.
     player.volume = NAN; assert(step_text(player, edit_target(player)).empty());
   }

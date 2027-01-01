@@ -12,6 +12,7 @@
 #include "screen_text.h"
 #include "theme.h"
 #include "media_card.h"
+#include "media_volume.h"
 #include "optimistic.h"
 #include "plugin_wish.h"
 #include <algorithm>
@@ -519,7 +520,7 @@ inline float numeric_state(const Tile &t) {
   return end != t.state.c_str() && std::isfinite(value) ? value : NAN;
 }
 
-// A step of a player's volume, in percent.
+// The largest step of a player's volume, in percent: what its keys are laid out for (stepped() takes smaller ones).
 constexpr float VOLUME_STEP = 5;
 // Value the -/+ pill edits: the climate setpoint, a player's volume in percent or the number itself.
 inline float edit_target(const Tile &t) {
@@ -1680,6 +1681,9 @@ inline Step set_to(const Tile &t, float value) {
 
 // One step up (1) or down (-1) from what the tile shows. The end of a range never passes the other end.
 inline Step stepped(const Tile &t, int direction) {
+  // A player's volume takes the steps of its card (media_volume.h): small where it is quiet.
+  if (t.domain() == Domain::MEDIA_PLAYER)
+    return std::isfinite(t.volume) ? set_to(t, media_volume::step((int) std::lround(t.volume * 100), direction > 0)) : Step{};
   const float step = edit_step(t);
   if (!climate_range(t)) return set_to(t, step_value(edit_target(t), step, edit_least(t), edit_most(t), direction));
   const float low = range_end(t, RANGE_LOW), high = range_end(t, RANGE_HIGH);
