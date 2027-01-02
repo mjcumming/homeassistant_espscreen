@@ -4,6 +4,8 @@
 #include "esphome/core/log.h"
 #include "runtime_tiles.h"
 #include "draw_text.h"
+#include "calendar_paint.h"
+#include "keyboard_lvgl.h"
 #include "music_screen.h"
 #include "window_glass.h"
 #ifdef USE_ESP32
@@ -44,6 +46,7 @@ static Setup setup;
 static size_t room = 0;
 static std::vector<Room> page_players;  // of the page it was opened from, until the app said the rooms
 static std::string section;
+static std::string query;  // what the search on the wall is for
 
 // ---- while open ----
 static lv_obj_t *root = nullptr, *title = nullptr, *pill = nullptr, *window = nullptr, *note = nullptr, *foot = nullptr, *menu = nullptr,
@@ -62,6 +65,8 @@ static uint8_t tries = 0;
 static uint32_t starting = 0, starting_at = 0, marked = 0, failed_at = 0;
 static size_t marked_room = 0, starting_room = 0;
 static std::string starting_title, foot_said;
+static keyboard::lvgl::Sheet keys;  // up while words for a search are typed
+static keyboard::Entry entry;
 
 // ---- the wall: the ring of rows ----
 static Wall wall;
@@ -151,6 +156,12 @@ static void draw_name(lv_layer_t *layer, int slot, int column, const Item &item,
   label.text = text.c_str();
   const lv_area_t under = area_of({at.x, at.bottom() + RING + 1, at.w, line});
   draw_text::label(layer, label, under);
+  if (wall.lines < 2 || item.under.empty()) return;
+  const std::string second = fitted(item.under, font, at.w);
+  label.color = theme::color(theme::MUTED);
+  label.text = second.c_str();
+  const lv_area_t below = area_of({at.x, at.bottom() + RING + 1 + line, at.w, line});
+  draw_text::label(layer, label, below);
 }
 // A place whose cover has not come, or that has none: a card with the item's icon.
 static void draw_empty(lv_layer_t *layer, const Rect &at, const Item &item) {
@@ -201,7 +212,7 @@ static bool held(int row) { return row >= 0 && slots[wall.slot(row)].row == row;
 // ---- the window ----
 // Whether nothing lies over the wall and LVGL draws: only then may its window go past LVGL.
 static bool uncovered() {
-  if (!rt::awake() || !window || menu || lv_obj_has_flag(window, LV_OBJ_FLAG_HIDDEN)) return false;
+  if (!rt::awake() || !window || menu || keys.shown() || lv_obj_has_flag(window, LV_OBJ_FLAG_HIDDEN)) return false;
   auto *screen = lv_screen_active();
   if (!screen || lv_obj_get_parent(root) != screen) return false;
   lv_area_t at;
@@ -286,8 +297,8 @@ static void ask_strip(int s, picture_question::Question &q, std::string &key) {
     q.sources.push_back(picture_question::library_source(setup.home, item.token));
     key += (q.places.size() == 1 ? '|' : ',') + std::to_string(item.token);
   }
-  char tail[32];
-  snprintf(tail, sizeof(tail), "|%d|%06X", wall.art, static_cast<unsigned>(page));
+  char tail[40];
+  snprintf(tail, sizeof(tail), "|%d|%d|%06X", wall.art, wall.pitch_y, static_cast<unsigned>(page));
   key += tail;
 }
 // Whether every cover of a row is in the ring (or the row is not there to have them).
@@ -394,12 +405,19 @@ static void ask() {
     return;  // no player on this layout: the tries run out and the screen says so
   }
   if (l.folder) { rt::library_request(setup.home, l.folder, l.next); return; }
+  if (l.kind == SEARCH) {
+    rt::library_event("esphome.screen_browse", {{"entity", setup.home}, {"list", l.kind}, {"query", query}, {"offset", std::to_string(l.next)},
+                                                {"view", std::to_string(++rt::library_view_id)}});
+    return;
+  }
   // Opened again, the setup comes anew beside the first list, so a change on its page in Home Assistant shows.
   rt::library_event("esphome.screen_browse", {{"entity", setup.home}, {"list", l.kind.empty() ? "open" : l.kind}, {"offset", std::to_string(l.next)},
                                               {"view", std::to_string(++rt::library_view_id)}});
 }
 static void draw_head();
 static void draw_foot(bool again = false);
+static bool fit_wall(int lines);
+static void type_end();
 static void say(const char *text) {
   if (!note) return;
   lv_label_set_text(note, text ? text : "");
@@ -408,6 +426,7 @@ static void say(const char *text) {
 }
 // The list on the wall changed whole: every row anew from `pos`.
 static void hang(float pos) {
+  if (!fit_wall(list.kind == SEARCH ? 2 : 1)) return;
   slots.assign(wall.slots, Slot{});
   missed.clear();
   strip = -1;
@@ -415,7 +434,7 @@ static void hang(float pos) {
   slide.reach(wall.far_end(list.items.size()));
   slide.to(pos);
   say(!list.started() ? screen_text::tr(screen_text::txt::media_loading) : list.failed ? screen_text::tr(screen_text::txt::media_library_failed)
-      : list.items.empty() ? screen_text::tr(screen_text::txt::media_library_empty) : nullptr);
+      : !list.items.empty() ? nullptr : list.kind == SEARCH ? setup.search_none.c_str() : screen_text::tr(screen_text::txt::media_library_empty));
   shown = -1;
   if (!list.items.empty()) show(true);
 }
@@ -566,7 +585,9 @@ static void window_event(lv_event_t *e) {
   const uint32_t now = now_ms();
   if (code == LV_EVENT_PRESSED) {
     slide.press();
-    opened = false;
+    // Beside the keyboard a finger puts it away, and does nothing else.
+    opened = keys.shown();
+    if (opened) type_end();
     moved_at = now;
     hurry(true);
   } else if (code == LV_EVENT_PRESSING) {
@@ -576,7 +597,7 @@ static void window_event(lv_event_t *e) {
     moved_at = now;
     show();
   } else if (code == LV_EVENT_LONG_PRESSED) {
-    const int index = slide.moved || slide.caught ? -1 : under_finger();
+    const int index = opened || slide.moved || slide.caught ? -1 : under_finger();
     if (index >= 0 && (list.items[index].flags & media_library::CAN_EXPAND)) { opened = true; tapped(index, true); }
   } else if (code == LV_EVENT_RELEASED) {
     const int index = under_finger();
@@ -585,8 +606,55 @@ static void window_event(lv_event_t *e) {
     slide.release();
   }
 }
+// ---- the search ----
+static calendar_paint::Faces faces() {
+  return {rt::label_font,       rt::small_font, rt::control_font,   rt::watch_font,
+          rt::watch_value_font, rt::clock_font, rt::mini_icon_font, rt::tile_icon_font()};
+}
+static calendar_card::Measure measure() {
+  calendar_card::Measure m;
+  const auto f = faces();
+  for (int i = 0; i < calendar_card::FACES; ++i) m.line[i] = f[i] ? lv_font_get_line_height(f[i]) : 0;
+  m.width = [f](calendar_card::Face face, const std::string &s) { return f[face] ? rt::text_width(s, f[face]) : 1 << 20; };
+  m.circle = rt::cell_circle > 0 ? rt::cell_circle : ui::px(54);
+  return m;
+}
+static void type_end() {
+  keys.hide();
+  draw_head();
+  if (!list.items.empty()) show(true);
+}
+// The words go to the app, and the wall waits for what it finds: what stood there is no answer to them.
+static void search_for(const std::string &text) {
+  if (text.empty()) return;
+  query = text;
+  section = SEARCH;
+  behind.clear();
+  list = List{};
+  hang(0);
+  if (!root) return;
+  List next;
+  next.kind = SEARCH;
+  fetch(std::move(next));
+  type_end();
+}
+static void type_begin() {
+  keyboard::Spec spec;
+  spec.hint = setup.search_hint;
+  spec.send_word = setup.search;
+  spec.most = 100;  // what the app takes (music_screen.py QUERY_LIMIT)
+  spec.least = 1;
+  keyboard::reset(entry);
+  slide.speed = 0;
+  keys.on.allow = [](calendar_card::HitKind kind) { return root && (kind == keyboard::KEY || effects_page::steady()); };
+  keys.on.send = search_for;
+  keys.on.hidden = type_end;
+  keys.show(root, measure(), faces(), overlay_card::screen_width(), overlay_card::screen_height(), detail_bar::bottom(), entry, spec);
+  draw_head();
+}
 static void back_event(lv_event_t *) {
   if (!effects_page::steady()) return;
+  if (keys.shown()) { type_end(); return; }
   // Out of an artist or an album to the list it was opened from, where it stood.
   if (waiting && coming.folder) { waiting = asking = false; coming = List{}; draw_head(); return; }
   if (list.folder && !behind.empty()) {
@@ -603,7 +671,11 @@ static void back_event(lv_event_t *) {
 }
 static void rail_event(lv_event_t *e) {
   const size_t index = static_cast<size_t>(reinterpret_cast<intptr_t>(lv_event_get_user_data(e)));
-  if (!effects_page::steady() || index >= setup.sections.size()) return;
+  if (!effects_page::steady()) return;
+  // The key after the lists is the search's.
+  if (index == setup.sections.size() && !setup.search.empty()) { if (!keys.shown()) type_begin(); return; }
+  if (index >= setup.sections.size()) return;
+  if (keys.shown()) type_end();
   // The list that stands there already goes back to its top.
   if (!waiting && !list.folder && setup.sections[index].kind == section) { slide.speed = 0; slide.to(0); show(); return; }
   section = setup.sections[index].kind;
@@ -628,6 +700,7 @@ static void room_event(lv_event_t *e) {
 }
 static void menu_open(lv_event_t *) {
   if (!effects_page::steady() || menu || setup.rooms.size() < 2) return;
+  if (keys.shown()) type_end();
   const auto m = effects_page::screen_metrics();
   const int width = overlay_card::screen_width(), height = overlay_card::screen_height(), y = m.bar_y + m.bar + m.gap / 2;
   menu = plain(root, 0, 0, width, height);
@@ -671,6 +744,7 @@ static void draw_head() {
   const List &l = wanted();
   std::string name = l.folder ? l.title : std::string(screen_text::tr(screen_text::txt::media_library));
   if (!l.folder) for (const auto &s : setup.sections) if (s.kind == section) name = s.name;
+  if (!l.folder && section == SEARCH) name = query;
   if (name != lv_label_get_text(title)) lv_label_set_text(title, name.c_str());
   // The room, at the right of the bar, in a key as wide as its name.
   if (pill) { lv_obj_delete(pill); pill = nullptr; }
@@ -697,24 +771,25 @@ static void draw_head() {
   lv_obj_set_x(title, from);
   lv_obj_set_width(title, std::max(1, right - ui::px(12) - from));
   // The rail: the lists under one another, sharing the height the wall has.
-  if (rail.size() != setup.sections.size()) {
+  const size_t lists = setup.sections.size(), all = lists + (setup.search.empty() ? 0 : 1);
+  if (rail.size() != all) {
     for (auto *key : rail) lv_obj_delete(key);
     rail.clear();
-    const int top = lv_obj_get_style_y(window, LV_PART_MAIN), n = std::max<int>(5, setup.sections.size()), room_h = wall.h + m.gap;
+    const int top = lv_obj_get_style_y(window, LV_PART_MAIN), n = std::max<int>(5, all), room_h = wall.h + m.gap;
     const int pitch = room_h / n, w = rail_w;
-    for (size_t i = 0; i < setup.sections.size(); ++i) {
+    for (size_t i = 0; i < all; ++i) {
       auto *key = plain(root, detail_bar::metrics().bar_x, top + static_cast<int>(i) * pitch, w, pitch - m.gap);
       lv_obj_set_style_radius(key, m.radius, 0);
       lv_obj_set_style_bg_opa(key, LV_OPA_COVER, 0);
       lv_obj_add_flag(key, LV_OBJ_FLAG_CLICKABLE);
       kit::taps(key, rail_event, reinterpret_cast<void *>(static_cast<intptr_t>(i)));
       const int h = pitch - m.gap;
-      words(key, setup.sections[i].name, name_font(), theme::INK, LV_TEXT_ALIGN_CENTER, ui::px(4), (h - lv_font_get_line_height(name_font())) / 2, w - 2 * ui::px(4));
+      words(key, i < lists ? setup.sections[i].name : setup.search, name_font(), theme::INK, LV_TEXT_ALIGN_CENTER, ui::px(4), (h - lv_font_get_line_height(name_font())) / 2, w - 2 * ui::px(4));
       rail.push_back(key);
     }
   }
   for (size_t i = 0; i < rail.size(); ++i) {
-    const bool on = setup.sections[i].kind == section;
+    const bool on = keys.shown() ? i == lists : section == (i < lists ? setup.sections[i].kind.c_str() : SEARCH);
     lv_obj_set_style_bg_color(rail[i], theme::color(on ? theme::ACCENT : theme::CARD), 0);
     lv_obj_set_style_bg_color(rail[i], theme::color(on ? theme::ACCENT : theme::CARD_PRESSED), LV_STATE_PRESSED);
     if (auto *text = lv_obj_get_child(rail[i], 0)) lv_obj_set_style_text_color(text, theme::color(on ? theme::ON_ACCENT : theme::INK), 0);
@@ -811,7 +886,8 @@ static void step(lv_timer_t *) {
   }
   // The list goes on before a finger reaches its end.
   if (!asking && !waiting && list.started() && !list.ended && shown >= 0 && wall.rows(list.items.size()) * wall.pitch_y < shown + 5 * wall.h) ask();
-  if (asking && now - asked_at > ASK_AGAIN_MS) {
+  // A search asks every music service, which may take longer than a list of the library.
+  if (asking && now - asked_at > (wanted().kind == SEARCH ? 2 * ASK_AGAIN_MS : ASK_AGAIN_MS)) {
     if (++tries < ASK_TRIES) ask();
     else if (waiting) {
       coming.failed = coming.ended = true;
@@ -875,6 +951,27 @@ static bool make_ring() {
   ring_dsc.data = reinterpret_cast<const uint8_t *>(ring);
   return true;
 }
+static void drop_ring() {
+  lv_image_cache_drop(&ring_dsc);
+#ifdef USE_ESP32
+  heap_caps_free(ring);
+#else
+  std::free(ring);
+#endif
+  ring = nullptr;
+}
+// The wall for a list with so many lines of words under its covers: another height of row is another ring. Whether there
+// is one; without the memory the screen closes.
+static bool fit_wall(int lines) {
+  if (ring && wall.lines == lines) return true;
+  shown = -1;
+  if (ring) { lv_obj_delete(canvas); canvas = nullptr; drop_ring(); }
+  wall = wall_of(wall.w, wall.h, ui::px(150), ui::px(12), lv_font_get_line_height(cover_font()), lines);
+  if (make_ring()) return true;
+  ESP_LOGE(TAG, "no memory for the wall (%d x %d)", wall.w, wall.ring_h());
+  lv_async_call([](void *) { close(); }, nullptr);
+  return false;
+}
 void open() {
   if (!media_library::available() || root) return;
   static bool hooked = false;
@@ -884,6 +981,7 @@ void open() {
     screen_hooks::away().push_back([]() { return visible(); });
     hooked = true;
   }
+  if (section == SEARCH) section.clear();  // it opens on the first list
   page_players.clear();
   std::array<rt::Placement, rt::TILES_MAX> places;
   rt::place(rt::model, places);
@@ -913,16 +1011,11 @@ void close() {
   hurry(false);
   menu = nullptr;
   lv_obj_delete(root);
+  keys.forget();
   root = title = pill = window = note = foot = canvas = back_key = play_key = volume = nullptr;
   rail.clear();
   menu_rows.clear();
-  lv_image_cache_drop(&ring_dsc);
-#ifdef USE_ESP32
-  heap_caps_free(ring);
-#else
-  std::free(ring);
-#endif
-  ring = nullptr;
+  drop_ring();
   slots.clear();
   list = coming = List{};
   behind.clear();
@@ -939,6 +1032,7 @@ void restyle() {
   List kept = std::move(list);
   auto trail = std::move(behind);
   const float pos = slide.pos;
+  const std::string here = section;
   close();
   open();
   if (!root) return;
@@ -946,6 +1040,7 @@ void restyle() {
   behind = std::move(trail);
   coming = List{};
   waiting = asking = false;
+  section = here;
   hang(pos);
   draw_head();
 }
@@ -968,7 +1063,7 @@ std::string describe() {
   return "music=" + std::to_string(root != nullptr) + " list=" + (list.folder ? "folder" : list.kind) + " items=" + std::to_string(list.items.size()) +
          " ended=" + std::to_string(list.ended) + " pos=" + std::to_string(shown) + " end=" + std::to_string(slide.end) + " runs=" + std::to_string(slide.speed != 0) +
          " grid=" + std::to_string(wall.columns) + "x" + std::to_string(wall.slots) + " pitch=" + std::to_string(wall.pitch_x) + "," + std::to_string(wall.pitch_y) +
-         " covers=" + std::to_string(covers) + " starting=" + std::to_string(starting) + " marked=" + std::to_string(marked) + " room=" + std::to_string(room) +
+         " covers=" + std::to_string(covers) + " starting=" + std::to_string(starting) + " marked=" + std::to_string(marked) + " room=" + std::to_string(room) + " lines=" + std::to_string(wall.lines) + " typing=" + std::to_string(keys.shown()) +
          " back=" + centre(back_key) + " pill=" + centre(pill) + " window=" + centre(window) + " play=" + centre(play_key) + " rail=" + all(rail) + " rows=" + all(menu_rows);
 }
 }  // namespace music_screen

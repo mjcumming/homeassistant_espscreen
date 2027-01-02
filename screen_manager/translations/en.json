@@ -1990,7 +1990,10 @@
       "audiobook": "Audiobooks",
       "starting": "Starting",
       "failed": "Did not start",
-      "nothing": "Nothing playing"
+      "nothing": "Nothing playing",
+      "search": "Search",
+      "search_hint": "Artist, song, album or playlist",
+      "search_none": "Nothing found"
     },
     "sounds": {
       "test": "Ringtone test"

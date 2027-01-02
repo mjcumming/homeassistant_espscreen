@@ -45,6 +45,7 @@ struct Item {
   std::string title;
   uint8_t flags = 0;
   uint32_t icon = 0;  // a codepoint, 0 for the library's own
+  std::string under;  // a second line, which only a search of the music screen brings ("Song · Eagles")
 };
 
 // One message of the app: a page of a folder's items.

@@ -26,6 +26,11 @@ KINDS = ('playlist', 'artist', 'album', 'track', 'radio', 'podcast', 'audiobook'
 FAVORITE = 'favorite'
 FAVORITES = ('playlist', 'artist', 'album', 'radio')
 LISTS = (FAVORITE, *KINDS)
+# What a person typed, looked for in the library and in every music service Music Assistant has: the kinds in the order they
+# show, where Music Assistant's answer keeps them, and how many of each.
+SEARCH = 'search'
+FOUND = (('artist', 'artists', 3), ('track', 'tracks', 6), ('album', 'albums', 6), ('playlist', 'playlists', 6), ('radio', 'radio', 6))
+QUERY_LIMIT = 100    # bytes
 ORDERS = ('last_played_desc', 'sort_name', 'timestamp_added_desc', 'play_count_desc')
 OPEN = 'open'        # the first question: the first list with the setup beside it
 SHOWN = ('playlist', 'artist', 'album', 'radio')   # the lists of a screen that says none
@@ -98,6 +103,8 @@ def setup(layout, is_player, name_of, say):
                   for kind in (layout.get('music') or {}).get('lists') or SHOWN],
             'r': [[room['entity'], media_library.short(room.get('name') or name_of(room['entity']), 32)]
                   for room in rooms_of(layout, is_player)],
+            # The search: its key in the rail, the hint in its field and what it says when nothing was found.
+            'f': [media_library.short(say(f'addon.music.{word}'), 40) for word in ('search', 'search_hint', 'search_none')],
             'w': [media_library.short(say(f'addon.music.{word}'), 40) for word in ('starting', 'failed', 'nothing')]}
 
 
@@ -113,9 +120,9 @@ async def play(ha, room, others, item, script, seconds=START_SECONDS, sleep=asyn
     else:
         if room.get('everywhere') and others:
             await ha.call_service('media_player', 'join', {'entity_id': entity, 'group_members': others})
-        if item['type'] == 'artist':
-            # A favorite artist plays as radio: the artist and music like it.
-            await ha.call_service(PLATFORM, 'play_media', {'entity_id': entity, 'media_id': item['id'], 'media_type': 'artist',
+        if item['type'] in ('artist', 'track'):
+            # An artist plays as radio, the artist and music like it, and a song goes on with music like it.
+            await ha.call_service(PLATFORM, 'play_media', {'entity_id': entity, 'media_id': item['id'], 'media_type': item['type'],
                                                            'enqueue': 'replace', 'radio_mode': True})
         else:
             await ha.call_service('media_player', 'play_media', {'entity_id': entity, 'media_content_type': item['type'],
@@ -133,15 +140,24 @@ def said(entity, token, playing):
 
 
 def wanted(request):
-    """(list, order, offset) of a screen's question, or None for one this app does not answer."""
+    """(list, order, offset) of a screen's question, or None for one this app does not answer. A search needs its words
+    (query_of)."""
     kind, order = request.get('list'), request.get('order') or ORDERS[0]
     try:
         offset = int(request.get('offset') or 0)
     except (TypeError, ValueError):
         return None
-    if kind not in LISTS or order not in ORDERS or not 0 <= offset <= MAX_OFFSET:
+    if kind not in (*LISTS, SEARCH) or order not in ORDERS or not 0 <= offset <= MAX_OFFSET:
+        return None
+    if kind == SEARCH and not query_of(request):
         return None
     return kind, order, offset
+
+
+def query_of(request):
+    """What a screen's search is for, as typed but for the spaces round it; '' without any."""
+    query = request.get('query')
+    return media_library.short(query, QUERY_LIMIT) if isinstance(query, str) else ''
 
 
 def item_of(raw):
@@ -193,8 +209,37 @@ async def favorites(call, entry):
     return found
 
 
-async def read(call, entry, kind, order, offset):
+def found_item(raw, kind, say):
+    """One item a search found: as in a list, with what it is and whose under its name. A tap plays an artist too, as in the
+    favorites, and a hold opens it."""
+    item = item_of({**raw, 'media_type': kind}) if isinstance(raw, dict) else None
+    if not item:
+        return None
+    artists = raw.get('artists') if isinstance(raw.get('artists'), list) else []
+    names = [one['name'] for one in artists if isinstance(one, dict) and isinstance(one.get('name'), str) and one['name']]
+    word = say(f'addon.screen.media.{kind}') if kind != 'radio' else say('addon.music.radio')
+    return {**item, 'play': True, 'under': media_library.short(' · '.join([word, *([', '.join(names)] if names else [])]), media_library.TITLE_LIMIT)}
+
+
+async def search(call, entry, query, say):
+    """What Music Assistant finds for the words, whole every time as the favorites are: a search of few things, and the same
+    words asked again come from its own memory. One that stands in the library and in a service too is there once."""
+    answer = await call(PLATFORM, 'search', {'config_entry_id': entry, 'name': query, 'media_type': [kind for kind, _, _ in FOUND],
+                                             'limit': max(most for _, _, most in FOUND)})
+    if not isinstance(answer, dict):
+        raise ValueError('no answer')
+    found = []
+    for kind, key, most in FOUND:
+        raw = answer.get(key)
+        items = [item for item in (found_item(one, kind, say) for one in (raw if isinstance(raw, list) else [])) if item]
+        found += list({item['id']: item for item in items}.values())[:most]
+    return found
+
+
+async def read(call, entry, kind, order, offset, query='', say=str):
     """(items, more) from `offset` on: at most PAGE items, and whether Music Assistant has others after them."""
+    if kind == SEARCH:
+        return (await search(call, entry, query, say))[offset:], False
     if kind == FAVORITE:
         return (await favorites(call, entry))[offset:], False
     answer = await call(PLATFORM, 'get_library', {'config_entry_id': entry, 'media_type': kind, 'order_by': order,
@@ -211,6 +256,8 @@ def message(entity, kind, order, offset, items, more, shelf, attrs=None, started
     0 at the end; with the first one the setup (`u`). Items this app could not read count in `n`, so no question ever comes back to them."""
     usable = [(at, item) for at, item in enumerate(items) if item]
     rows = media_library.entries({'items': [item for _, item in usable]}, shelf, entity, attrs, started)
+    # A second line under the name, where an item has one: a fifth part only for a screen that searched.
+    rows = [row + [item['under']] if item.get('under') else row for row, (_, item) in zip(rows, usable)]
     first = media_library.pages(rows)[0]
     cut = len(first) < len(rows)
     then = offset + (usable[len(first)][0] if cut else len(items))

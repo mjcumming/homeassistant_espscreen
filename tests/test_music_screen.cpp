@@ -103,6 +103,10 @@ int main() {
   assert(wall.at(10, 10, 0, count) == 0 && wall.at(647, 10, 0, count) == 3 && wall.at(10, 10, wall.pitch_y, count) == 4);
   assert(wall.at(-1, 10, 0, count) == -1 && wall.at(10, 344, 0, count) == -1);
   assert(wall.at(400, 20, 32 * wall.pitch_y, count) == -1);  // the last row holds two
+  // A search's items have two lines of words: the same covers, in taller rows, with as many of them as the window needs.
+  const Wall search = wall_of(648, 344, 160, 22, 20, 2);
+  assert(search.art == wall.art && search.columns == wall.columns && search.pitch_y == wall.pitch_y + 20);
+  assert(search.at(10, search.pitch_y - 1, 0, count) == 0 && search.at(10, search.pitch_y, 0, count) == 4);
   // Other glasses: never fewer than two a row, and a cover inside its column.
   for (int w : {200, 320, 480, 1100}) { const Wall o = wall_of(w, 300, 160, 12, 16); assert(o.columns >= 2 && o.art + 2 * RING <= o.pitch_x); }
 

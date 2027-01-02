@@ -27,6 +27,7 @@ namespace music_screen {
 using media_library::Item;
 using media_library::Rect;
 
+constexpr const char *SEARCH = "search";  // the list of what was typed: its items have two lines of words
 constexpr size_t MOST = 2000;             // items of a list a screen keeps
 constexpr uint32_t STARTING_MS = 60000;   // a tap that nobody answers stops saying "starting" after this
 constexpr uint32_t FAILED_MS = 6000;      // how long the foot says what did not start
@@ -53,6 +54,7 @@ struct Setup {
   std::vector<Section> sections;
   std::vector<Room> rooms;
   std::string starting, failed, nothing;
+  std::string search, search_hint, search_none;  // the key in the rail, its field's hint, and nothing found; empty: no search
   bool ready() const { return !home.empty() && !sections.empty() && !rooms.empty(); }
 };
 // One message of the app: a part of a list, with the setup beside the first one.
@@ -101,6 +103,7 @@ struct List {
 constexpr int RING = 5;  // the room round a cover for the ring that marks what plays
 struct Wall {
   int w = 0, h = 0;                // the window
+  int lines = 1;                   // of words under a cover
   int columns = 1, pitch_x = 1, pitch_y = 1, art = 1;
   int slots = 1;                   // the rows the ring of rows holds
   int rows(size_t count) const { return static_cast<int>((count + columns - 1) / columns); }
@@ -119,15 +122,16 @@ struct Wall {
     return index < count ? static_cast<int>(index) : -1;
   }
 };
-// Covers of about `wish` pixels with their gaps, in columns that share the width; a row is a cover and one line of words.
-inline Wall wall_of(int w, int h, int wish, int gap, int line_h) {
+// Covers of about `wish` pixels with their gaps, in columns that share the width; a row is a cover and its lines of words.
+inline Wall wall_of(int w, int h, int wish, int gap, int line_h, int lines = 1) {
   Wall wall;
+  wall.lines = lines;
   wall.w = w;
   wall.h = h;
   wall.columns = std::max(2, (w + wish / 2) / std::max(1, wish));
   wall.pitch_x = w / wall.columns;
   wall.art = std::max(16, wall.pitch_x - std::max(2 * RING, gap));
-  wall.pitch_y = wall.art + 2 * RING + line_h + gap;
+  wall.pitch_y = wall.art + 2 * RING + lines * line_h + gap;
   // What the window can show at once, and twice that for the way it goes: their covers come before the window does.
   wall.slots = 3 * (h / wall.pitch_y + 2);
   return wall;

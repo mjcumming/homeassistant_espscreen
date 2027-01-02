@@ -165,4 +165,5 @@ the same code differently; a symbol of the keyboard in its image is what says it
 | A new caller | its own module or file, docs/KEYBOARD.md's list of callers below, and the CYD's size if it is shared code |
 
 Callers today: the to-do card (`module_todo.h` `typing_spec`, `module_todo.cpp`) and a text entity's field
-(`module_text_edit.h` `spec`, `module_text_edit.cpp`), both modules of the full tier.
+(`module_text_edit.h` `spec`, `module_text_edit.cpp`), both modules of the full tier. The music screen's search
+(`music_screen.cpp` `type_begin`, docs/MUSIC_SCREEN.md) is shared code, and only boards with an ESP32-P4 compile it.

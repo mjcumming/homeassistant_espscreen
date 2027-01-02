@@ -298,7 +298,7 @@ OWN_STACK bool on_options(Message &msg) {
 // The items of a library's page or of a music list, each [number, title, what it can do, icon].
 static void read_library_items(Message &msg, std::vector<media_library::Item> &into) {
   for (JsonVariant item : items(msg["k"])) {
-    if (into.size() >= media_library::LIMIT || !item.is<JsonArray>() || item.size() != 4 ||
+    if (into.size() >= media_library::LIMIT || !item.is<JsonArray>() || item.size() < 4 || item.size() > 5 ||
         !item[0].is<unsigned>())
       continue;
     media_library::Item next;
@@ -306,6 +306,7 @@ static void read_library_items(Message &msg, std::vector<media_library::Item> &i
     next.title = string(item[1], 48);
     next.flags = static_cast<uint8_t>(item[2] | 0u);
     next.icon = tile_icon::codepoint(string(item[3], 8));
+    if (item.size() == 5) next.under = string(item[4], 48);
     if (!next.title.empty()) into.push_back(std::move(next));
   }
 }
@@ -356,6 +357,9 @@ OWN_STACK bool on_music(Message &msg) {
     for (JsonVariant one : u["r"].as<JsonArray>())
       if (one.is<JsonArray>() && one.size() == 2 && setup.rooms.size() < 8 && valid_entity(string(one[0], 120)))
         setup.rooms.push_back({string(one[0], 120), string(one[1], 32)});
+    setup.search = string(u["f"][0], 40);  // an app before the search has none of the three
+    setup.search_hint = string(u["f"][1], 40);
+    setup.search_none = string(u["f"][2], 40);
     setup.starting = string(u["w"][0], 40);
     setup.failed = string(u["w"][1], 40);
     setup.nothing = string(u["w"][2], 40);

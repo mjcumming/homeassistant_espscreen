@@ -24,6 +24,14 @@ The firmware leaves the screen out on other chips (`music_screen.cpp`). `boards.
 
 The house's own short list, the one to open on: what has a heart in Music Assistant. Playlists come first, then artists, albums and radio stations, each by name and at most 40 of a kind. It's changed in Music Assistant, not on the screen, and shows the change the next time the list opens. Songs with a heart stay out, since hundreds of them would bury the rest.
 
+## Search
+
+The last key at the left opens the keyboard (KEYBOARD.md). "Search" closes it again and the wall shows what was found: up to 3 artists, 6 songs, 6 albums, 6 playlists and 6 radio stations, in that order. A second line under each name says what it is and whose ("Song · Eagles"). It looks in the library and in every music service Music Assistant has.
+
+- A tap plays. An artist plays as radio, and a song goes on with music like it; with a script, those rules are the script's. Holding an artist, an album or a playlist opens it.
+- While the keyboard is up, Back or a tap beside it puts it away and starts nothing.
+- The screen doesn't keep earlier searches, and opens on its first list the next time.
+
 ## Settings
 
 The screen's Settings tab, Music screen. They're part of the layout (`layout.music`), so they go with the next save, with undo and with an exported layout. The part shows once a media player is on one of the screen's pages.
@@ -45,11 +53,12 @@ The screen asks with the events the library already has, so there is no new perm
 | Screen | `esphome.screen_browse` with `list: open` | The music opened. |
 | App | `op: music` with `u` | The first list, the rooms, the lists and the words, from the layout. |
 | Screen | `esphome.screen_browse` with `list` and `offset` | The next part of a list. |
-| App | `op: music` with `k` and `n` | Items as `[number, title, flags, icon]`, and where the next part starts (0 at the end). |
+| Screen | `esphome.screen_browse` with `list: search`, `query` and `offset` | What was typed, at most 100 bytes. |
+| App | `op: music` with `k` and `n` | Items as `[number, title, flags, icon]`, with a second line as the fifth in a search, and where the next part starts (0 at the end). |
 | Screen | `esphome.screen_play` with `item` and `room` | A tap. The next tap counts instead of the one before. |
 | App | `op: music` with `w` and `ok` | What came of it. |
 
-The lists come from `music_assistant.get_library`, 40 items at a time. Covers go the way every picture goes (PICTURES.md), two rows as one picture.
+The lists come from `music_assistant.get_library`, 40 items at a time, and a search from `music_assistant.search`. The search's key shows once the app sends its words (`u.f`), so an app or a firmware without the search works as before. Covers go the way every picture goes (PICTURES.md), two rows as one picture.
 
 ### The wall
 
@@ -79,7 +88,6 @@ The screen logs one such line after each movement.
 
 ## What it doesn't do
 
-- Search.
 - Music from anything but Music Assistant.
 - Direct copies on a MIPI-DSI panel: those go through LVGL.
 

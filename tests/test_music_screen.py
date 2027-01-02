@@ -212,6 +212,7 @@ class TheApp(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(message['u']['r'], [[PLAYER, 'Main Floor']])
             self.assertEqual([s[:2] for s in message['u']['s']], [['playlist', 'Playlists'], ['artist', 'Artists'], ['album', 'Albums'], ['radio', 'Radio']])
             self.assertEqual(message['u']['w'], ['Starting', 'Did not start', 'Nothing playing'])
+            self.assertEqual(message['u']['f'], ['Search', 'Artist, song, album or playlist', 'Nothing found'])
             self.assertLess(len(json.dumps(message, ensure_ascii=False, separators=(',', ':')).encode()), 4000)
             # What the screen's page says about its music counts.
             ha.states['media_player.patio'] = {'state': 'idle', 'attributes': {'friendly_name': 'Patio'}}
@@ -283,6 +284,52 @@ class TheApp(unittest.IsolatedAsyncioTestCase):
             with self.assertLogs('screen_manager', 'INFO'):
                 _, said = await self.play(m, ha, message['k'][1][0])
             self.assertEqual(said[0]['ok'], 0)
+
+    async def test_a_search_brings_each_kind_with_what_it_is(self):
+        def one(kind, n, name, *artists):
+            return {'media_type': kind, 'uri': f'spotify--x://{kind}/{n}', 'name': name, 'image': f'https://i.scdn.co/{kind}{n}',
+                    'artists': [{'media_type': 'artist', 'name': artist} for artist in artists]}
+        with tempfile.TemporaryDirectory() as tmp:
+            m, ha, ma = self.manager(tmp)
+            asked, answer = [], {
+                'artists': [one('artist', n, f'Artist {n}') for n in range(5)],
+                'tracks': [one('track', 1, 'Take It Easy', 'Eagles'), one('track', 1, 'Take It Easy', 'Eagles'), one('track', 2, 'Under', 'Queen', 'Bowie'), {'name': 'no address'}, None],
+                'albums': [one('album', 1, 'Aja', 'Steely Dan')], 'playlists': None, 'radio': [one('radio', 1, 'Eagles Radio')]}
+            async def found(domain, service, data):
+                asked.append((domain, service, data))
+                return answer
+            ha.call_answer = found
+            (message,) = await self.ask(m, ha, list='search', query='  take it easy ')
+            self.assertEqual((asked[0][:2], asked[0][2]['name'], asked[0][2]['config_entry_id']), (('music_assistant', 'search'), 'take it easy', ENTRY))
+            self.assertEqual([(row[1], row[4]) for row in message['k']], [
+                ('Artist 0', 'Artist'), ('Artist 1', 'Artist'), ('Artist 2', 'Artist'), ('Take It Easy', 'Song · Eagles'),
+                ('Under', 'Song · Queen, Bowie'), ('Aja', 'Album · Steely Dan'), ('Eagles Radio', 'Radio')])
+            self.assertEqual((message['l'], message['n']), ('search', 0))
+            self.assertTrue(all(row[2] & media_library.CAN_PLAY for row in message['k']))
+            # A song goes on with music like it.
+            calls, said = await self.play(m, ha, message['k'][3][0])
+            self.assertEqual((calls[0][1]['media_id'], calls[0][1]['media_type'], calls[0][1]['radio_mode']), ('spotify--x://track/1', 'track', True))
+            # Nothing found is an answer; no words is no question.
+            answer = {}
+            (message,) = await self.ask(m, ha, list='search', query='zzz')
+            self.assertEqual((message['k'], message.get('x')), ([], None))
+            self.assertEqual(await self.ask(m, ha, list='search', query='   '), [])
+
+    async def test_a_long_answer_to_a_search_comes_in_parts(self):
+        names = {'artists': 'artist', 'tracks': 'track', 'albums': 'album', 'playlists': 'playlist', 'radio': 'radio'}
+        async def found(domain, service, data):
+            return {key: [{'uri': f'spotify--x://{kind}/{n}', 'name': f'{kind} {n} ' + 'é' * 40, 'artists': [{'name': 'ü' * 40}]} for n in range(6)] for key, kind in names.items()}
+        shelf, offset, rows = media_library.Shelf(), 0, []
+        while True:
+            items, more = await music_screen.read(found, ENTRY, 'search', 'last_played_desc', offset, query='x')
+            message = music_screen.message(PLAYER, 'search', 'last_played_desc', offset, items, more, shelf)
+            self.assertLess(len(json.dumps(message, ensure_ascii=False, separators=(',', ':')).encode()), 3500)
+            rows += message['k']
+            offset = message['n']
+            if not offset:
+                break
+        self.assertEqual(len({row[0] for row in rows}), 27)
+        self.assertEqual(len(rows), 27)
 
     async def test_the_next_tap_counts_instead_of_the_one_before(self):
         with tempfile.TemporaryDirectory() as tmp:

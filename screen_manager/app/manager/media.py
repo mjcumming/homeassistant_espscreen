@@ -369,7 +369,7 @@ class Media:
         try:
             if not self.is_music_player(entity) or not entry:
                 raise ValueError('not a Music Assistant player')
-            items, more = await music_screen.read(self.ha.call_answer, entry, *want)
+            items, more = await music_screen.read(self.ha.call_answer, entry, *want, query=music_screen.query_of(request), say=screen_t)
         except (ClientError, ConnectionError, TimeoutError, OSError, ValueError) as error:
             LOG.info('The music of %s did not open (%s)', entity, type(error).__name__)
             failed = True
