@@ -189,7 +189,7 @@ struct Slide {
 };
 
 // ---- what the rest of the firmware sees (music_screen.cpp) ----
-void open();
+void open(bool search = false);  // `search`: on the keyboard, and Back from there leaves
 void close();
 bool visible();
 void received(Answer &&answer);

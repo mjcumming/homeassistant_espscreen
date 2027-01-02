@@ -37,7 +37,7 @@ TILE_FEATURE = 'tile_press'
 EVENT = 'esphome.screen_button'
 ENTITY = 'screen.button'
 PRESSES = ('tap', 'hold')
-LOCALS = ('back', 'home', 'standby', 'settings', 'music')
+LOCALS = ('back', 'home', 'standby', 'settings', 'music', 'music_search')
 # What a press can do on any other tile besides: `none` on all of them, its card and its own switch on an entity's.
 TILE_LOCALS = ('card', 'toggle', 'none')
 ALIGNS = ('left', 'right')

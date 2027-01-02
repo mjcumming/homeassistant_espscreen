@@ -27,12 +27,12 @@ const inv = useInventoryStore();
 const scr = useScreenStore();
 
 // ---- The kinds, as a person thinks of them ----
-type Kind = "device" | "scene" | "script" | "automation" | "press" | "page" | "back" | "home" | "settings" | "standby" | "music" | "card" | "toggle" | "custom" | "none";
+type Kind = "device" | "scene" | "script" | "automation" | "press" | "page" | "back" | "home" | "settings" | "standby" | "music" | "music_search" | "card" | "toggle" | "custom" | "none";
 const HOUSE: Kind[] = ["device", "scene", "script", "automation", "press"];
 // The music only on a board that has the music screen (docs/MUSIC_SCREEN.md).
-const SCREEN = computed<Kind[]>(() => ["page", "back", "home", ...(scr.currentScreen?.music_screen ? ["music" as const] : []), "settings", "standby"]);
+const SCREEN = computed<Kind[]>(() => ["page", "back", "home", ...(scr.currentScreen?.music_screen ? ["music" as const, "music_search" as const] : []), "settings", "standby"]);
 const ICONS: Record<Kind, IconName> = { device: "tune-variant", scene: "auto-fix", script: "play", automation: "flash", press: "gesture-tap",
-  page: "view-column-outline", back: "arrow-left", home: "home-outline", settings: "cog-outline", standby: "weather-night", music: "playlist-music", card: "eye-outline", toggle: "swap-horizontal", custom: "hammer-wrench", none: "close" };
+  page: "view-column-outline", back: "arrow-left", home: "home-outline", settings: "cog-outline", standby: "weather-night", music: "playlist-music", music_search: "magnify", card: "eye-outline", toggle: "swap-horizontal", custom: "hammer-wrench", none: "close" };
 // The entities each kind offers. A device is anything with actions of its own that a key would sensibly run.
 const DOMAINS: Partial<Record<Kind, string[]>> = {
   device: ["light", "switch", "fan", "cover", "media_player", "climate", "lock", "vacuum", "lawn_mower", "valve", "siren", "humidifier", "water_heater",
@@ -98,7 +98,7 @@ function pickKind(next: Kind) {
   kind.value = next; search.value = "";
   if (props.own?.includes(next as ButtonLocal)) { emit("update:modelValue", { local: next as ButtonLocal }); return close(); }
   if (next === "none") { emit("update:modelValue", undefined); return close(); }
-  if (next === "back" || next === "home" || next === "settings" || next === "standby" || next === "music") { emit("update:modelValue", { local: next }); return close(); }
+  if (next === "back" || next === "home" || next === "settings" || next === "standby" || next === "music" || next === "music_search") { emit("update:modelValue", { local: next }); return close(); }
   if (next === "page") return go("page");
   if (next === "custom") {
     const was = props.modelValue;

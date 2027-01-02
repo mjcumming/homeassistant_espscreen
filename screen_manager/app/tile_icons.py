@@ -71,6 +71,7 @@ GROUPS = (
         ('music-note', 'F0387', 'Music'),
         ('music', 'F075A', 'Music notes'),
         ('playlist-music', 'F0CB8', 'Playlist'),
+        ('magnify', 'F0349', 'Search'),
         ('album', 'F0025', 'Album'),
         ('record-player', 'F099A', 'Record player'),
         ('spotify', 'F04C7', 'Spotify'),

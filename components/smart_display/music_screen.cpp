@@ -67,6 +67,8 @@ static size_t marked_room = 0, starting_room = 0;
 static std::string starting_title, foot_said;
 static keyboard::lvgl::Sheet keys;  // up while words for a search are typed
 static keyboard::Entry entry;
+static bool straight = false;     // the keyboard came with the screen: Back from it leaves
+static bool typing_due = false;   // it comes once the app has sent its words
 
 // ---- the wall: the ring of rows ----
 static Wall wall;
@@ -418,6 +420,7 @@ static void draw_head();
 static void draw_foot(bool again = false);
 static bool fit_wall(int lines);
 static void type_end();
+static void type_begin();
 static void say(const char *text) {
   if (!note) return;
   lv_label_set_text(note, text ? text : "");
@@ -483,6 +486,10 @@ void received(Answer &&answer) {
     if (waiting && coming.kind.empty() && !coming.folder) section = coming.kind = answer.list;
     draw_head();
     draw_foot(true);
+    if (typing_due) {
+      typing_due = false;
+      if (setup.search.empty()) straight = false; else type_begin();
+    }
   }
   List &l = wanted();
   const size_t before = l.items.size();
@@ -620,6 +627,7 @@ static calendar_card::Measure measure() {
   return m;
 }
 static void type_end() {
+  straight = false;
   keys.hide();
   draw_head();
   if (!list.items.empty()) show(true);
@@ -654,7 +662,7 @@ static void type_begin() {
 }
 static void back_event(lv_event_t *) {
   if (!effects_page::steady()) return;
-  if (keys.shown()) { type_end(); return; }
+  if (keys.shown() && !straight) { type_end(); return; }
   // Out of an artist or an album to the list it was opened from, where it stood.
   if (waiting && coming.folder) { waiting = asking = false; coming = List{}; draw_head(); return; }
   if (list.folder && !behind.empty()) {
@@ -972,7 +980,7 @@ static bool fit_wall(int lines) {
   lv_async_call([](void *) { close(); }, nullptr);
   return false;
 }
-void open() {
+void open(bool search) {
   if (!media_library::available() || root) return;
   static bool hooked = false;
   if (!hooked) {
@@ -1003,6 +1011,10 @@ void open() {
   hang(0);
   fetch(List{});  // the setup anew, with the first list beside it
   draw_foot(true);
+  straight = search;
+  if (!search) return;
+  // The words of the last time do; the first time they come with the first list.
+  if (setup.search.empty()) typing_due = true; else type_begin();
 }
 void close() {
   if (!root) return;
@@ -1019,7 +1031,7 @@ void close() {
   slots.clear();
   list = coming = List{};
   behind.clear();
-  waiting = asking = false;
+  waiting = asking = straight = typing_due = false;
   strip = -1;
   shown = -1;
   starting = failed_at = 0;
@@ -1069,7 +1081,7 @@ std::string describe() {
 }  // namespace music_screen
 #else   // no ESP32-P4, or no pictures: no music screen
 namespace music_screen {
-void open() {}
+void open(bool) {}
 void close() {}
 bool visible() { return false; }
 void received(Answer &&) {}

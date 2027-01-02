@@ -1011,6 +1011,7 @@ MEDIA_PROBE = '''    - action: render_media
         - lambda: |-
             if (go == 1) music_screen::open();
             if (go == 2) music_screen::close();
+            if (go == 3) music_screen::open(true);
             ESP_LOGI("render", "%s", music_screen::describe().c_str());
 '''
 # Standby as Auto standby starts it, and the touch that ends it (the screensaver, firmware 0.29.0+).

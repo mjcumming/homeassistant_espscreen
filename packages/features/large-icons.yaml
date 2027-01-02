@@ -42,6 +42,7 @@ font:
       - "\U000F0387" # music-note
       - "\U000F075A" # music
       - "\U000F0CB8" # playlist-music
+      - "\U000F0349" # magnify
       - "\U000F0025" # album
       - "\U000F099A" # record-player
       - "\U000F04C7" # spotify

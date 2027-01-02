@@ -30,6 +30,7 @@ inline void button_local(uint8_t local) {
       break;
     case button_press::SETTINGS: settings_screen::open(0); break;
     case button_press::MUSIC: music_screen::open(); break;
+    case button_press::MUSIC_SEARCH: music_screen::open(true); break;
     default: break;
   }
 }

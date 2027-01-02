@@ -44,6 +44,7 @@ describe("what a layout says of its music", () => {
   it("is a part of the document, and a button opens it", () => {
     expect(() => validatePageShape({ ...layout(), music: { lists: ["radio"] } })).not.toThrow();
     expect(kindOf({ local: "music" })).toBe("music");
+    expect(kindOf({ local: "music_search" })).toBe("music_search");
   });
 });
 
@@ -52,10 +53,13 @@ describe("a layout with a button that opens the music", () => {
     const from = layout();
     from.pages[0].tiles.push({ id: "t3", content: { kind: "builtin", name: "button" }, appearance: { label: "Browse" },
       interaction: { button: { tap: { local: "music" } } }, placement: { row: 2, column: 0, columns: 1, rows: 1 } } as any);
+    from.pages[0].tiles.push({ id: "t4", content: { kind: "builtin", name: "button" }, appearance: { label: "Search" },
+      interaction: { button: { tap: { local: "music_search" } } }, placement: { row: 2, column: 1, columns: 1, rows: 1 } } as any);
     from.music = { lists: ["playlist"], rooms: [{ entity: MAIN }, { entity: MAIN, name: "Everywhere", everywhere: true }], script: "script.play" };
     const kept = pages.validatePages(pages.clone(from), { columns: 4, rows: 5 } as any);
     expect(kept.music).toEqual(from.music);
     expect((kept.pages[0].tiles.find((one) => one.appearance.label === "Browse") as any).interaction.button).toEqual({ tap: { local: "music" } });
+    expect((kept.pages[0].tiles.find((one) => one.appearance.label === "Search") as any).interaction.button).toEqual({ tap: { local: "music_search" } });
   });
 });
 

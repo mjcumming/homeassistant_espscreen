@@ -7,7 +7,7 @@ export const BUILTIN_CARDS: string[] = ["screen.clock", "screen.nightstand", "sc
 // A press of a button: a Home Assistant action (on an entity, with data), then the screen's own or a page (its id in the
 // page document; the add-on keeps its number in a flat layout). At least one part.
 // On a tile that is no button also what is the tile's own (button.TILE_LOCALS): its card, its On / off, and nothing.
-export type ButtonLocal = "back" | "home" | "standby" | "settings" | "music" | "card" | "toggle" | "none";
+export type ButtonLocal = "back" | "home" | "standby" | "settings" | "music" | "music_search" | "card" | "toggle" | "none";
 export type ButtonPress = { action?: string; target?: string; data?: Record<string, unknown>; local?: ButtonLocal; page?: string };
 // `color`: one of Home Assistant's theme colours by name (meter.COLORS), none for the screen's neutral key; `bold`: the
 // colour itself as its face, else a pastel of it.

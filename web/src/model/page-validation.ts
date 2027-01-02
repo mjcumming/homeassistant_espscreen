@@ -187,7 +187,7 @@ export function validatePageShape(layout: PageLayout, plugins = false) {
   }
 }
 
-const BUTTON_LOCALS = ['back', 'home', 'standby', 'settings', 'music'], TILE_LOCALS = ['card', 'toggle', 'none'];
+const BUTTON_LOCALS = ['back', 'home', 'standby', 'settings', 'music', 'music_search'], TILE_LOCALS = ['card', 'toggle', 'none'];
 const ACTION_NAME = /^[a-z0-9_]+\.[a-z0-9_]+$/;
 const TARGET_KEYS = ['entity_id', 'device_id', 'area_id', 'floor_id', 'label_id'];
 function validatePress(press: any, pages: Set<string>, locals = BUTTON_LOCALS) {

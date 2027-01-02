@@ -53,6 +53,7 @@ inline constexpr Named NAMES[] = {
   {"music-note", 0xF0387},
   {"music", 0xF075A},
   {"playlist-music", 0xF0CB8},
+  {"magnify", 0xF0349},
   {"album", 0xF0025},
   {"record-player", 0xF099A},
   {"spotify", 0xF04C7},

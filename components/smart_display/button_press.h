@@ -4,8 +4,8 @@
 //
 // The app sends each press as a few parts joined by "+": "e" tells the app, which runs the Home Assistant action it
 // keeps for the tile (esphome.screen_button); "p<n>" goes to page n, counted from one; "back", "home", "standby",
-// "settings" and "music" are the screen's own (standby shows the screensaver where one is set, music opens
-// music_screen.h); "card" opens the tile's own card,
+// "settings", "music" and "music_search" are the screen's own (standby shows the screensaver where one is set, music
+// opens music_screen.h, and music_search opens it on its keyboard); "card" opens the tile's own card,
 // "toggle" switches its entity as its own On / off tap does, and "none" does nothing, all three on a tile of an entity.
 // "e+p3" runs a scene and then shows page 3. What this firmware does not know is left out, so a newer app's part does
 // nothing here instead of refusing the tile. Free of LVGL and of the model: tests/test_button_press.cpp.
@@ -13,7 +13,7 @@
 #include <string>
 
 namespace button_press {
-enum Local : uint8_t { NONE = 0, BACK, HOME, STANDBY, SETTINGS, CARD, TOGGLE, NOTHING, MUSIC };
+enum Local : uint8_t { NONE = 0, BACK, HOME, STANDBY, SETTINGS, CARD, TOGGLE, NOTHING, MUSIC, MUSIC_SEARCH };
 
 struct Parsed {
   bool event = false;
@@ -30,6 +30,7 @@ inline uint8_t local_of(const std::string &word) {
   if (word == "toggle") return TOGGLE;
   if (word == "none") return NOTHING;
   if (word == "music") return MUSIC;
+  if (word == "music_search") return MUSIC_SEARCH;
   return NONE;
 }
 

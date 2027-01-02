@@ -19,6 +19,7 @@ int main() {
     assert(parse("back", 8).local == button_press::BACK);
     assert(parse("settings", 8).local == button_press::SETTINGS);
     assert(parse("music", 8).local == button_press::MUSIC && parse("e+music", 8).event);
+    assert(parse("music_search", 8).local == button_press::MUSIC_SEARCH);
   }
   {  // The own card, own switch and nothing of a tile that is no button.
     assert(parse("card", 8).local == button_press::CARD);

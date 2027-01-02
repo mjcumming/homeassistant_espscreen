@@ -1,6 +1,6 @@
 # The music screen
 
-A screen of its own for a Music Assistant library: the lists at the left, a wall of covers that a finger scrolls, the room at the top and what plays there at the foot. A button tile opens it ("Open the music" as what its tap does).
+A screen of its own for a Music Assistant library: the lists at the left, a wall of covers that a finger scrolls, the room at the top and what plays there at the foot. A button tile opens it ("Open the music" as what its tap does, or "Search the music" to start on the keyboard).
 
 A player's library card shows Home Assistant's media tree a page at a time and 48 items of a folder, by name. A house with 130 playlists never sees most of them there. The music screen shows the whole list, the last played first.
 
@@ -30,6 +30,7 @@ The last key at the left opens the keyboard (KEYBOARD.md). "Search" closes it ag
 
 - A tap plays. An artist plays as radio, and a song goes on with music like it; with a script, those rules are the script's. Holding an artist, an album or a playlist opens it.
 - While the keyboard is up, Back or a tap beside it puts it away and starts nothing.
+- A button that searches (`{"local": "music_search"}`) opens the screen on the keyboard, and Back from there closes the screen. A firmware without it does nothing on that tap.
 - The screen doesn't keep earlier searches, and opens on its first list the next time.
 
 ## Settings
